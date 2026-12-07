@@ -84,7 +84,7 @@ function Chapter({section,index,items,loading,loadError}){
      </div>
      <div className="chapter-visual">
       <div className="chapter-art-frame"><div className="chapter-art-layer"><ShowcaseImage id={section.id} index={index}/></div></div>
-      <div className="chapter-callouts" aria-label="Үйлчилгээний чиглэл">{section.topics.map((topic,i)=><span className={'chapter-callout callout-'+i} key={topic}><LineIcon name={categoryIcons[index]} size={21}/><span>{topic}</span></span>)}</div>
+      <div className="chapter-callouts" aria-label="Үйлчилгээний чиглэл">{section.topics.map((topic,i)=><span className={'chapter-callout callout-'+i} key={topic}><LineIcon name={categoryIcons[index]} size={21}/><span>{topic}</span>{index===0&&<span className="callout-connector" aria-hidden="true"><i/></span>}</span>)}</div>
      </div>
     </div>
     <div className="chapter-bottom">
@@ -125,7 +125,20 @@ export default function Home({items=[],loading=false,loadError=false}){
      </div>
      <a href="#design" className="story-scroll-cue"><span className="showcase-mouse" aria-hidden="true"/><span>Доош гүйлгэж илүү ихийг үзнэ үү</span><span aria-hidden="true">⌄</span></a>
    </div>
-   <svg className="showcase-curve" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="showcase-curve-glow"><stop stopColor="#254e4d"/><stop offset=".3" stopColor="#6ce7d7"/><stop offset=".7" stopColor="#285858"/><stop offset="1" stopColor="#427e76"/></linearGradient></defs><path d="M0 2 Q720 190 1440 2V110H0Z" fill="#11292b"/><path d="M0 2Q720 190 1440 2" fill="none" stroke="url(#showcase-curve-glow)" strokeWidth="1.5" vectorEffect="non-scaling-stroke"/></svg>
+   <svg className="showcase-curve" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="showcase-curve-glow" x1="0" y1="0" x2="1" y2="0">
+        <stop stopColor="#328b86"/><stop offset=".18" stopColor="#58e2d5"/><stop offset=".5" stopColor="#d0fff9"/><stop offset=".78" stopColor="#50ddd2"/><stop offset="1" stopColor="#27726f"/>
+      </linearGradient>
+      <linearGradient id="showcase-curve-fill" x1="0" y1="0" x2="0" y2="1"><stop stopColor="#133c40"/><stop offset="1" stopColor="#11292b"/></linearGradient>
+    </defs>
+    <path d="M0 2Q720 190 1440 2V110H0Z" fill="url(#showcase-curve-fill)"/>
+    <g fill="none" stroke="url(#showcase-curve-glow)">
+      <path className="curve-halo" d="M0 2Q720 190 1440 2" strokeWidth="13" vectorEffect="non-scaling-stroke"/>
+      <path className="curve-bloom" d="M0 2Q720 190 1440 2" strokeWidth="4" vectorEffect="non-scaling-stroke"/>
+      <path className="curve-core" d="M0 2Q720 190 1440 2" strokeWidth="1.8" vectorEffect="non-scaling-stroke"/>
+    </g>
+   </svg>
  </section>
  {sections.map((section,index)=><Chapter key={section.id} section={section} index={index} items={items} loading={loading} loadError={loadError}/>)}
  <StoryRail navItems={navItems} active={active}/>
