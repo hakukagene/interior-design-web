@@ -273,3 +273,20 @@ html{scroll-behavior:auto}
  .story-rail-named:has(a[href="#construction"].active,a[href="#materials"].active) .story-rail-dot{background:#687a72}
  .story-rail-named:has(a[href="#construction"].active,a[href="#materials"].active) .story-rail-link.active .story-rail-dot{background:#087f79;box-shadow:0 0 9px #087f7940}
 }
+
+/* Concept A — a luminous dot and soft horizontal fade, no solid navigation panel. */
+@media(min-width:1280px) and (min-height:560px){
+ .story-rail-named{--rail-glow:rgba(87,220,199,.25);--rail-label-active:#f4fffc;--rail-dot-active:#a0fff0;background:transparent;backdrop-filter:none;box-shadow:none;border:0}
+ .story-rail-named::before{background:linear-gradient(to bottom,transparent,#a4beb078 12%,#a4beb078 88%,transparent)}
+ .story-rail-named .story-rail-link{isolation:isolate}
+ .story-rail-named .story-rail-link::before{content:"";position:absolute;z-index:-1;inset:6px 0 6px 14px;border-radius:999px 0 0 999px;background:linear-gradient(90deg,var(--rail-glow),transparent 100%);opacity:0;transform:scaleX(.35);transform-origin:left center;transition:opacity .28s ease,transform .36s cubic-bezier(.2,.75,.25,1);pointer-events:none}
+ .story-rail-named .story-rail-link.active::before{opacity:1;transform:scaleX(1)}
+ .story-rail-named .story-rail-link:hover::before{opacity:.55;transform:scaleX(.9)}
+ .story-rail-named .story-rail-link.active:hover::before{opacity:1;transform:scaleX(1)}
+ .story-rail-named .story-rail-link .story-rail-label{text-align:left;justify-self:start;transition:color .25s ease,transform .3s ease}
+ .story-rail-named .story-rail-link.active .story-rail-label{color:var(--rail-label-active);font-weight:700;transform:translateX(3px)}
+ .story-rail-named .story-rail-link.active .story-rail-dot{background:var(--rail-dot-active);box-shadow:0 0 0 2px #71e8d76b,0 0 12px 3px #5ee6d87a;transform:scale(1.4)}
+ .story-rail-named:has(a[href="#construction"].active,a[href="#materials"].active){--rail-glow:rgba(8,127,121,.18);--rail-label-active:#075e55;--rail-dot-active:#087f79;background:transparent}
+ .story-rail-named:has(a[href="#construction"].active,a[href="#materials"].active)::before{background:linear-gradient(to bottom,transparent,#526d657a 12%,#526d657a 88%,transparent)}
+ .story-rail-named:has(a[href="#construction"].active,a[href="#materials"].active) .story-rail-link.active .story-rail-dot{background:var(--rail-dot-active);box-shadow:0 0 0 2px #087f7940,0 0 10px #087f7950}
+}
