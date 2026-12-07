@@ -778,3 +778,5 @@ html{scroll-behavior:auto}
 .lifecycle-progress{height:7px;background:#36514e;border-radius:9px;overflow:hidden;margin:14px 0 20px}.lifecycle-progress span{display:block;height:100%;background:#6ce7d0}
 .lifecycle-fieldset{border:0;margin:0;padding:0;min-width:0}.lifecycle-stage{padding:16px;border:1px solid #36514e;background:#152625;border-radius:10px;margin:12px 0}.lifecycle-stage h3{font-size:15px;overflow-wrap:anywhere}.lifecycle-stage form{margin-top:12px}.project-history{margin-top:20px;border-top:1px solid #36514e;padding-top:15px;color:#a5bbb5}.project-history p{font-size:12px}.project-history summary{cursor:pointer}
 @media(max-width:700px){.lifecycle-choices,.compare-options,.lifecycle-summary{grid-template-columns:1fr}.plan-line,.stage-edit{grid-template-columns:1fr 1fr}.plan-line>strong{grid-column:1/-1}.lifecycle-total{flex-wrap:wrap}.lifecycle-summary strong{font-size:18px}}
+
+.work-card-progress{margin:8px 0 12px;color:#a9c1b9;font-size:12px}.work-card-progress .lifecycle-progress{margin:7px 0 10px}.work-card-progress b{color:#a6f5e2}
