@@ -1,0 +1,68 @@
+# INTERIOR CONNECTION — MVP v0.3
+
+React/Next.js App Router frontend, NestJS REST API, PostgreSQL. Өмнөх demo-ийн өнгө, CSS, marketplace болон хэрэглэгчийн үндсэн урсгалыг хадгалсан. DOM string renderer/localStorage хэрэглэхээ больсон. Бодит өгөгдөл серверийн PostgreSQL-д хадгалагдана.
+
+## Windows / macOS / Linux local setup
+
+Node.js 22.12+ болон Docker Desktop суулгана. VS Code терминалд:
+
+```bash
+npm install
+docker compose up -d db
+```
+
+backend/.env.example файлыг backend/.env болгон хуулна. Windows PowerShell:
+
+```powershell
+Copy-Item backend/.env.example backend/.env
+```
+
+Админ хэрэгтэй бол backend/.env дотор ADMIN_EMAIL, ADMIN_PASSWORD (12–128 тэмдэгт) тохируулна. Өмнө бүртгэгдсэн хэрэглэгч автоматаар админ болохгүй. Нууц үгийг git-д commit хийхгүй.
+
+Туршилтын 7 санал, 2 хүсэлт болон 3 тусдаа demo хэрэглэгч нэмэх (заавал биш):
+
+```bash
+npm run db:seed
+```
+
+Терминалд анх үүссэн demo account-ын санамсаргүй нууц үг хэвлэгдэнэ. Дахин seed хийхэд нууц үг солигдохгүй. Өөрөө бүртгүүлж болно.
+
+Терминал 1:
+
+```bash
+npm run api
+```
+
+Терминал 2:
+
+```bash
+npm run dev
+```
+
+http://localhost:3000 — frontend. http://localhost:4000/api/health — API/DB health.
+API startup үед schema үүсгэнэ. Frontend /api замыг NestJS рүү proxy хийнэ.
+
+```bash
+npm run api:check
+npm run build
+npm start
+```
+
+## Бүтэц
+
+- app/ — Next.js routes, layout, CSS
+- components/ — React Marketplace, Accounts, Orders, Dashboard, UI, Platform
+- lib/api.js — REST client
+- backend/src/ — NestJS API, DB, seed
+- backend/sql/001_init.sql — PostgreSQL schema
+- docker-compose.yml — local PostgreSQL
+
+## MVP
+Бүртгэл, нэвтрэх/гарах, PostgreSQL session, customer/org/freelancer/admin эрх; байгууллагын суурь профайл; бүтээгдэхүүн, үйлчилгээ, түрээс нэмэх/устгах; marketplace хайлт/шүүлтүүр; шууд захиалга, RFQ, тендер, нууц санал, гүйцэтгэгч сонгох; захиалгын 1:1 текст чат; админ жагсаалт, dashboard.
+
+Тендерийн санал болон оролцогчийн чат/нэрийг тендер хаагдах хүртэл захиалагчид харуулахгүй. Санал бүр provider-ийн эрхтэй, RFQ-ийн бусад өрсөлдөгчийн саналыг серверээс буцаахгүй. Admin-д саналын үнийн дэлгэрэнгүй харагдахгүй.
+
+## Хязгаарлалт
+Энэ нь хөгжүүлэлтийн MVP; production-д бэлэн гэж үзэхгүй. Банк, DAN, цахим гарын үсэг, төлбөр, гэрээ, төслийн үе шат, файл upload/portfolio, үнэлгээ, байгууллагын олон ажилтан/салбар, тайлан, audit, email verification, password reset, rate limiting болон бодит цагийн чат хараахан хэрэгжээгүй. Frontend нь мэдээллээ дахин татаж шинэчилдэг. Тендерийн үнэлгээний жин/автомат оноолт байхгүй. API болон database-ийн integration test, npm build-ийг ажиллуулж баталгаажуулах шаардлагатай. Өмнөх browser demo өгөгдөл шинэ DB-д автоматаар шилжихгүй.
+
+Production-д HTTPS, COOKIE_SECURE=true, WEB_ORIGIN=https://your-domain, API_URL backend URL, хамгаалалттай DATABASE_URL, secret management, migrations, monitoring, backups, rate limiting, privacy/security review шаардлагатай. GitHub Pages дангаараа NestJS/PostgreSQL ажиллуулахгүй.
