@@ -4,7 +4,8 @@ import Link from 'next/link';
 import {usePathname,useRouter,useSearchParams} from 'next/navigation';
 import {api,roles} from '../lib/api';
 import Home,{LineIcon} from './Home';
-import {Marketplace,ListingDetail,Provider,Providers,Opportunities} from './Marketplace';
+import {Marketplace,ListingDetail,Opportunities} from './Marketplace';
+import {Provider,Providers} from './Providers';
 import {Auth,Profile,Require} from './Accounts';
 import {Orders,NewOrder,OrderDetail,Messages} from './Orders';
 import {Dashboard,NewListing,Later} from './Dashboard';
@@ -23,11 +24,11 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
  else if(!ready)screen=<p className="loading">Уншиж байна…</p>;
  else if(area==='marketplace')screen=<Marketplace key={JSON.stringify(query)} query={query} items={items} loading={!listingsReady} loadError={listingsError}/>;
  else if(area==='services'&&id)screen=<DataScreen path={'/listings/'+id}>{item=><ListingDetail item={item}/>}</DataScreen>;
- else if(area==='providers'&&!id)screen=<Providers items={items}/>;
- else if(area==='providers'&&id)screen=<DataScreen path={'/providers/'+id}>{provider=><Provider provider={provider}/>}</DataScreen>;
+ else if(area==='providers'&&!id)screen=<DataScreen path="/providers">{providers=><Providers providers={providers}/>}</DataScreen>;
+ else if(area==='providers'&&id)screen=<DataScreen path={'/providers/'+id}>{provider=><Provider key={provider.id} provider={provider} user={user}/>}</DataScreen>;
  else if(area==='login'||area==='register')screen=<Auth key={area} register={area==='register'} onUser={setUser}/>;
  else if(area==='profile')screen=requireRole(null,user&&<Profile user={user} onUser={setUser}/>);
- else if(area==='orders'&&id==='new')screen=requireRole(['customer'],query.listing?<DataScreen path={'/listings/'+query.listing}>{listing=><NewOrder type="direct" listing={listing}/>}</DataScreen>:<div className="panel">Эхлээд Marketplace-ээс үйлчилгээ сонгоно уу. <ButtonLink href="/marketplace">Marketplace</ButtonLink></div>);
+ else if(area==='orders'&&id==='new')screen=requireRole(['customer'],query.listing?<DataScreen path={'/listings/'+query.listing}>{listing=><NewOrder type="direct" listing={listing}/>}</DataScreen>:query.provider?<DataScreen path={'/providers/'+query.provider}>{provider=><NewOrder type="direct" provider={provider}/>}</DataScreen>:<div className="panel">Эхлээд үйлчилгээ эсвэл гүйцэтгэгч сонгоно уу. <ButtonLink href="/marketplace">Зах зээл</ButtonLink> <ButtonLink href="/providers" secondary>Гүйцэтгэгчид</ButtonLink></div>);
  else if((area==='rfq'||area==='tenders')&&id==='new')screen=requireRole(['customer'],<NewOrder type={area==='rfq'?'rfq':'tender'}/>);
  else if(area==='orders'&&id)screen=requireRole(null,user&&<OrderDetail key={id} id={id} user={user}/>);
  else if(area==='tenders'&&!id)screen=<Opportunities items={opportunities} user={user} orders={orders}/>;
@@ -50,7 +51,7 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
        </div>
      </div>
    </header>
-   <main className={area==='marketplace'?'wrap content-wrap marketplace-wrap':area?'wrap content-wrap':'landing-main'}>
+   <main className={(area==='marketplace'||area==='providers'&&!id)?'wrap content-wrap marketplace-wrap':area?'wrap content-wrap':'landing-main'}>
      {error&&<div className="error service-error" role="alert">{error} <button className="btn secondary small" onClick={reload}>Дахин оролдох</button></div>}
      {screen}
      {area&&<footer className="footer"><span>INTERIOR CONNECTION</span><span>Интерьер ба барилгын нэгдсэн платформ · MVP</span></footer>}

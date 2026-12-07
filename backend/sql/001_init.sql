@@ -48,3 +48,16 @@ CREATE INDEX IF NOT EXISTS orders_owner_idx ON orders(owner_id);
 CREATE INDEX IF NOT EXISTS quotes_order_idx ON quotes(order_id);
 CREATE INDEX IF NOT EXISTS messages_order_idx ON messages(order_id,created_at);
 CREATE INDEX IF NOT EXISTS sessions_expiry_idx ON sessions(expires_at);
+
+-- Public provider directory and self-managed portfolio (idempotent, non-destructive).
+CREATE TABLE IF NOT EXISTS provider_profiles (
+ user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+ bio text NOT NULL DEFAULT '',
+ location text NOT NULL DEFAULT '',
+ website text NOT NULL DEFAULT '',
+ social text NOT NULL DEFAULT '',
+ experience_years integer CHECK(experience_years BETWEEN 0 AND 100),
+ availability text NOT NULL DEFAULT 'unspecified' CHECK(availability IN ('unspecified','available','busy')),
+ portfolio jsonb NOT NULL DEFAULT '[]'::jsonb CHECK(jsonb_typeof(portfolio)='array'),
+ updated_at timestamptz NOT NULL DEFAULT now()
+);

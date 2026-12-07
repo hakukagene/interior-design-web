@@ -84,3 +84,6 @@ All 14 WebP assets are now committed in public/images/showcase/. The homepage ba
 
 ## V0.7.2 — Image loading reliability
 Showcase images use Next.js static imports and content-hashed asset URLs instead of runtime public path strings. Thumbnails retry with the full-resolution asset if loading fails; original SVG fallback stays visible until the image has loaded, including pre-hydration failures. Hero uses the new image and the previous hero as a fallback. Run `npm run images:check` to check all 14 local files (full pixel decoding if Sharp is installed). Stop the dev server, pull main, and restart it; refresh the browser with Ctrl+F5. If needed, delete only the .next build cache while the server is stopped. No database changes.
+
+## V0.9 — Provider directory
+Restart backend after pulling: existing init SQL creates provider_profiles without dropping any existing data. GET /api/providers lists registered org/free accounts, including those without listings; PATCH /api/provider-profile edits the authenticated provider's public bio, links, experience, availability and up to 20 portfolio entries. Profiles show actual active listings and self-reported portfolio data. Direct requests can target a provider without choosing a listing. Edit from /profile. Portfolio supports external links, not file uploads. No fake reviews or project counts are generated.

@@ -16,7 +16,7 @@ function MarketBanner({asset,label,title,description,href,cta}){
    </div>
  </Link>;
 }
-function MarketPromotions(){
+export function MarketPromotions(){
  return <aside className="market-promotions" aria-labelledby="market-promotions-title">
    <div className="market-side-heading"><h2 id="market-promotions-title">Зар, баннер</h2><span>Санал болгох</span></div>
    <MarketBanner asset={showcaseAssets.home.full} label="ПЛАТФОРМЫН САНАЛ" title="Төслөө эндээс эхлүүл" description="Гүйцэтгэгчдээс үнийн санал аваарай." href="/rfq/new" cta="Үнийн санал авах"/>
@@ -63,13 +63,6 @@ export function Marketplace({items,query,loading=false,loadError=false}){
  </section>;
 }
 export function ListingDetail({item}){return <><Heading title={item.title} sub={categories[item.cat]}/><div className="grid2"><div className="card detail-art"><Art cat={item.cat}/></div><div className="panel" style={{marginTop:0}}><span className="tag">{item.kind}</span><h2>{money(item.price)} {item.unit}</h2><p>{item.description}</p><p>{item.loc}</p><div className="actions"><ButtonLink href={'/orders/new?listing='+item.id}>Шууд захиалах</ButtonLink><ButtonLink href={'/providers/'+item.owner_id} secondary>Гүйцэтгэгчийн профайл</ButtonLink></div></div></div></>}
-export function Provider({provider}){return <><Heading title={provider.name} sub={provider.role==='org'?'Байгууллага · Баталгаажуулалт хийгдээгүй':'Бие даасан ажилтан'}/><div className="panel"><div className="brandline"><div className="avatar">{provider.name[0]}</div><div><b>{provider.name}</b><p className="muted">{provider.contact||'Холбоо барих мэдээлэл оруулаагүй'}</p></div></div></div><section className="section"><Heading title="Үйлчилгээ, бүтээгдэхүүн ба түрээс"/><Cards items={provider.listings}/></section></>}
-
-export function Providers({items}){
- const [search,setSearch]=useState(''),[limit,setLimit]=useState(9);
- const providers=[...new Map(items.map(i=>[i.owner_id,i])).values()].filter(i=>i.provider.toLowerCase().includes(search.toLowerCase()));
- return <><Heading title="Гүйцэтгэгчид" sub="Үйлчилгээ нийтэлсэн байгууллага, бие даасан мэргэжилтнүүд."/><div className="filters"><input type="search" aria-label="Гүйцэтгэгч хайх" placeholder="Нэрээр хайх…" value={search} onChange={e=>{setSearch(e.target.value);setLimit(9)}}/></div><div className="cards">{providers.slice(0,limit).map(i=><Link href={'/providers/'+i.owner_id} className="card card-body provider-tile" key={i.owner_id}><div className="brandline"><span className="avatar">{i.provider[0]}</span><div><h3>{i.provider}</h3><p>{i.provider_role==='org'?'Байгууллага':'Бие даасан ажилтан'}</p></div></div><span className="link">Профайл үзэх →</span></Link>)}</div>{!providers.length&&<Empty text="Гүйцэтгэгч олдсонгүй."/>}{providers.length>limit&&<div className="load-more"><button className="btn secondary" onClick={()=>setLimit(n=>n+9)}>Цааш үзэх</button></div>}</>;
-}
 export function Opportunities({items,user,orders}){
  const [filter,setFilter]=useState('tender'),[limit,setLimit]=useState(8);
  const filtered=items.filter(o=>filter==='all'||o.type===filter);
