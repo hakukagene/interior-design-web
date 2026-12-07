@@ -75,3 +75,6 @@ Hero болон зургаан ангиллын тусдаа viewport-sized sect
 
 ## V0.5 — Scroll storytelling
 Six editorial category chapters with individual palettes and original SVG illustrations. Native scroll position drives parallax, image reveal, sticky chapters on sufficiently large screens, active anchor navigation and page progress. Anchor links remain instant; mobile and reduced-motion users get normal scrolling. Two API-backed listing previews per category. No additional dependencies or backend/schema changes. Pinterest reference was inaccessible; the animation direction is an original interpretation rather than a verified reproduction.
+
+## V0.7 — Showcase imagery
+The homepage uses local illustrative WebP assets in `public/images/showcase/`: home, design, construction, furniture, materials, equipment, additional (1280×640 display assets and 240×140 thumbnails). These are AI-generated concept imagery cropped from mockups and resampled, not real completed provider projects or native high-resolution photographs. If the image bundle is not installed, the previous homepage background and category SVG illustrations are used as fallbacks. Copy the bundle's public folder into the repository root, then run npm run dev. No backend changes.

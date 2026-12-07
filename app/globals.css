@@ -403,3 +403,18 @@ html{scroll-behavior:auto}
  .chapter-callout::after{display:none}.chapter-callout svg{width:16px;height:16px}
 }
 @media(prefers-reduced-motion:reduce){.cinematic-showcase .landing-image,.cinematic-showcase .chapter-blueprint .chapter-art-frame,.chapter-callout{transform:none}.chapter-callout{opacity:1}.showcase-mouse::before{animation:none}}
+
+/* V0.7: optimized category visuals, with SVG fallback and a locally hosted hero. */
+.cinematic-showcase .landing-image{background-image:url('/images/showcase/home.webp'),url('/images/interior-hero.webp');background-position:63% center;background-size:cover;background-repeat:no-repeat}
+.cinematic-showcase .chapter-art-layer img,.cinematic-showcase .story-rail-thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.cinematic-showcase .chapter-art-frame{background:#153333}
+.cinematic-showcase .chapter-visual .chapter-art-layer::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#091f2530,transparent 60%)}
+.cinematic-showcase .chapter-blueprint .chapter-art-frame{transform:perspective(1200px) rotateZ(calc(-1.5deg + var(--travel)*1.5deg)) translateY(calc((1 - var(--enter))*24px))}
+.cinematic-showcase .chapter-callout{background:linear-gradient(130deg,#427571bf,#102c31e8)}
+.cinematic-showcase .story-rail-preview .story-rail-thumb img{border-radius:5px}
+.cinematic-showcase .story-rail-photo{background-image:url('/images/showcase/home-thumb.webp'),url('/images/interior-hero.webp')}
+@media(max-width:720px){
+ .cinematic-showcase .landing-image{background-position:64% top;background-size:auto 70%}
+ .cinematic-showcase .chapter-art-frame{height:auto;aspect-ratio:2/1}
+}
+@media(prefers-reduced-motion:reduce){.cinematic-showcase .chapter-blueprint .chapter-art-frame{transform:none}}

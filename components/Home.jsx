@@ -2,8 +2,7 @@
 
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {useRef} from 'react';
-import {ButtonLink} from './UI';
+import {useRef,useState} from 'react';
 import {money} from '../lib/api';
 import ChapterArt from './ChapterArt';
 import {useChapterMotion} from '../lib/useChapterMotion';
@@ -42,11 +41,17 @@ function BenefitIcon({kind}){
   {kind==='layers'?<><path d="m16 4 13 7-13 7-13-7z"/><path d="m3 17 13 7 13-7M3 23l13 7 13-7"/></>:kind==='compare'?<><path d="M6 5h20l4 8-14 16L2 13zM2 13h28M6 5l10 24L26 5M11 13l5-8 5 8"/></>:<><rect x="4" y="7" width="24" height="22" rx="3"/><path d="M10 3v8m12-8v8M4 14h24m-17 7 3 3 7-7"/></>}
  </svg>;
 }
+// Category imagery is illustrative, not an actual provider's work or product photo.
+function ShowcaseImage({id,index,thumb=false}){
+ const [failed,setFailed]=useState(false);
+ if(failed)return index<0?<span className="story-rail-photo"/>:<ChapterArt index={index}/>;
+ return <img src={'/images/showcase/'+id+(thumb?'-thumb':'')+'.webp'} width={thumb?240:1280} height={thumb?140:640} alt="" decoding="async" loading={thumb?'eager':'lazy'} onError={()=>setFailed(true)}/>;
+}
 function StoryRail({navItems,active}){
  return <nav className="story-rail story-rail-named story-rail-preview" aria-label="Нүүр хуудасны хэсгүүд">
   {navItems.map((item,i)=><a key={item.id} href={'#'+item.id} className={'story-rail-link'+(active===item.id?' active':'')} aria-current={active===item.id?'location':undefined}>
    <span className="story-rail-dot" aria-hidden="true"/>
-   <span className="story-rail-thumb" aria-hidden="true">{i===0?<span className="story-rail-photo"/>:<ChapterArt index={i-1}/>}</span>
+   <span className="story-rail-thumb" aria-hidden="true"><ShowcaseImage id={item.id} index={i-1} thumb/></span>
    <span className="story-rail-text"><strong>{item.title}</strong><small>{i===0?'Нэгдсэн шийдэл':shortDescriptions[i-1]}</small></span>
    <span className="story-rail-arrow" aria-hidden="true">→</span>
   </a>)}
@@ -66,7 +71,7 @@ function Chapter({section,index,items,loading,loadError}){
       <Link className="btn showcase-outline" href={'/marketplace?cat='+index}>{section.title} үзэх <span aria-hidden="true">→</span></Link>
      </div>
      <div className="chapter-visual">
-      <div className="chapter-art-frame"><div className="chapter-art-layer"><ChapterArt index={index}/></div></div>
+      <div className="chapter-art-frame"><div className="chapter-art-layer"><ShowcaseImage id={section.id} index={index}/></div></div>
       <div className="chapter-callouts" aria-label="Үйлчилгээний чиглэл">{section.topics.map((topic,i)=><span className={'chapter-callout callout-'+i} key={topic}><LineIcon name={categoryIcons[index]} size={21}/><span>{topic}</span></span>)}</div>
      </div>
     </div>
