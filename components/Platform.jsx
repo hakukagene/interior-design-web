@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useState,useCallback} from 'react';
+import {useEffect,useState,useCallback,useRef} from 'react';
 import Link from 'next/link';
 import {usePathname,useRouter,useSearchParams} from 'next/navigation';
 import {api,roles} from '../lib/api';
@@ -10,14 +10,16 @@ import {Orders,NewOrder,OrderDetail,Messages} from './Orders';
 import {Dashboard,NewListing,Later} from './Dashboard';
 import {Heading,ButtonLink,OrderList} from './UI';
 function DataScreen({path,children}){const [data,setData]=useState(null),[error,setError]=useState('');useEffect(()=>{const c=new AbortController();setData(null);setError('');api(path,{signal:c.signal}).then(setData).catch(e=>{if(e.name!=='AbortError')setError(e.message)});return()=>c.abort()},[path]);return error?<p className="error">{error}</p>:data?children(data):<p className="loading">Уншиж байна…</p>}
-export default function Platform(){const pathname=usePathname(),router=useRouter(),parts=pathname.split('/').filter(Boolean);const [user,setUser]=useState(null),[ready,setReady]=useState(false),[items,setItems]=useState([]),[opportunities,setOpportunities]=useState([]),[orders,setOrders]=useState([]),[error,setError]=useState('');const searchParams=useSearchParams(),query=Object.fromEntries(searchParams.entries());const [area,id,extra]=parts;
- const reload=useCallback(async()=>{setError('');try{const [a,b]=await Promise.all([api('/listings'),api('/opportunities')]);setItems(a);setOpportunities(b);if(user)setOrders(await api('/orders'));else setOrders([])}catch(e){setError(e.message)}},[user]);
+export default function Platform(){const pathname=usePathname(),router=useRouter(),parts=pathname.split('/').filter(Boolean);const [user,setUser]=useState(null),[ready,setReady]=useState(false),[items,setItems]=useState([]),[listingsReady,setListingsReady]=useState(false),[listingsError,setListingsError]=useState(false),[opportunities,setOpportunities]=useState([]),[orders,setOrders]=useState([]),[error,setError]=useState('');const searchParams=useSearchParams(),query=Object.fromEntries(searchParams.entries());const [area,id,extra]=parts;
+ const headerRef=useRef(null),shellRef=useRef(null);
+ useEffect(()=>{const header=headerRef.current,shell=shellRef.current;if(!header||!shell)return;const measure=()=>shell.style.setProperty('--actual-header-height',header.getBoundingClientRect().height+'px');measure();if(typeof ResizeObserver==='undefined'){window.addEventListener('resize',measure);return()=>window.removeEventListener('resize',measure)}const observer=new ResizeObserver(measure);observer.observe(header);return()=>observer.disconnect()},[]);
+ const reload=useCallback(async()=>{setError('');setListingsError(false);try{const a=await api('/listings');setItems(a);setListingsReady(true)}catch(e){setListingsError(true);setListingsReady(true);setError(e.message)}try{setOpportunities(await api('/opportunities'));if(user)setOrders(await api('/orders'));else setOrders([])}catch(e){setError(e.message)}},[user]);
  useEffect(()=>{api('/auth/me').then(setUser).catch(e=>{if(e.status!==401)setError(e.message)}).finally(()=>setReady(true))},[]);
  useEffect(()=>{reload()},[pathname,reload]);
  const nav=[['/marketplace','Зах зээл'],['/providers','Гүйцэтгэгчид'],['/projects','Төслүүд'],['/tenders','Тендер']];
  const requireRole=(allowed,child)=><Require user={user} roles={allowed}>{child}</Require>;
  let screen;
- if(!area)screen=<Home/>;
+ if(!area)screen=<Home items={items} loading={!listingsReady} loadError={listingsError}/>;
  else if(!ready)screen=<p className="loading">Уншиж байна…</p>;
  else if(area==='marketplace')screen=<Marketplace key={JSON.stringify(query)} query={query} items={items}/>;
  else if(area==='services'&&id)screen=<DataScreen path={'/listings/'+id}>{item=><ListingDetail item={item}/>}</DataScreen>;
@@ -37,8 +39,8 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
  else if(['contracts','projects','payments','financing'].includes(area))screen=<Later/>;
  else screen=<div className="panel"><Heading title="Хуудас олдсонгүй"/><ButtonLink href="/">Нүүр хуудас</ButtonLink></div>;
  const logout=async()=>{try{await api('/auth/logout',{method:'POST'});setUser(null);router.push('/')}catch(e){setError(e.message)}};
- return <div className={area?'app-shell':'app-shell landing-shell'}>
-   <header className="site-header">
+ return <div ref={shellRef} className={area?'app-shell':'app-shell landing-shell'}>
+   <header ref={headerRef} className="site-header">
      <div className="top">
        <Link href="/" className="logo" aria-label="Interior Connection нүүр хуудас"><span className="brand-mark"><LineIcon name="logo" size={43}/></span><span className="brand-name">INTERIOR<br/>CONNECTION</span></Link>
        <span className="brand-tagline">Дизайн · Барилга · Тавилга</span>

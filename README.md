@@ -69,3 +69,6 @@ Production-д HTTPS, COOKIE_SECURE=true, WEB_ORIGIN=https://your-domain, API_URL
 
 ## V0.4 — Dark premium UI
 Нүүр хуудас нь hero зураг, хайлт, 6 ангилалтай. Зах зээл, гүйцэтгэгчид, тендер, сонгогдсон ажлуудыг тусад нь үзүүлнэ. Локал hero зураг: public/images/interior-hero.webp (reference mockup-аас текстгүй хэсгийг тайрч оптимизац хийсэн). Backend/schema өөрчлөгдөөгүй. `npm run dev` ажиллуулж browser дээр шалгана.
+
+## V0.4.1 — Scrollable homepage
+Hero болон зургаан ангиллын тусдаа viewport-sized section. Ангиллын товч native hash link ашиглаж, scroll animation-гүй шууд очно. Sticky header-ийн өндрийг ResizeObserver хэмжинэ. Ангилал бүр PostgreSQL API-аас ирсэн 3 хүртэл санал, дэлгэрэнгүй marketplace link харуулна. Жижиг дэлгэц дээр контент таслахгүйн тулд section өсөж болно. Backend/schema өөрчлөгдөөгүй.

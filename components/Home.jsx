@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
+import {Cards,ButtonLink,Empty,Art} from './UI';
 import {categories} from '../lib/api';
 
 export function LineIcon({name, size=28}) {
@@ -20,9 +21,47 @@ export function LineIcon({name, size=28}) {
 const labels=['Дизайн, төлөвлөлт','Барилга, засвар','Захиалгат тавилга','Материал, хангамж','Тоног төхөөрөмжийн түрээс','Нэмэлт үйлчилгээ'];
 const categoryIcons=['design','construction','furniture','materials','equipment','delivery'];
 
-export default function Home(){
+const sections=[
+ {id:'design',title:'Дизайн, төлөвлөлт',description:'Орон зайнхаа өнгө төрх, зохион байгуулалт, интерьерийн шийдлийг мэргэжлийн дизайнертай хамт төлөвлөөрэй.',topics:['Интерьер дизайн','Архитектур зураг төсөл','3D визуал']},
+ {id:'construction',title:'Барилга, засвар',description:'Дотор засал, угсралт, инженерийн ажлаа тохирох гүйцэтгэгчээр хийлгээрэй.',topics:['Дотор засал','Цахилгаан, сантехник','Шал, хана, тааз']},
+ {id:'furniture',title:'Захиалгат тавилга',description:'Өөрийн орон зай, хэмжээ, хэв маягт тохирсон тавилгыг сонгож, захиалаарай.',topics:['Гал тогооны тавилга','Хувцасны шүүгээ','Оффис тавилга']},
+ {id:'materials',title:'Материал, хангамж',description:'Интерьер болон барилгын материал, тоноглол, гэрэлтүүлгийг нэг дороос хайж олоорой.',topics:['Интерьер материал','Гэрэлтүүлэг','Тавилгын тоноглол']},
+ {id:'equipment',title:'Тоног төхөөрөмжийн түрээс',description:'Ажилдаа хэрэгтэй багаж, тоног төхөөрөмжийн түрээсийн саналуудтай танилцаарай.',topics:['Гар багаж','Өргөх төхөөрөмж','Машин механизм']},
+ {id:'additional',title:'Нэмэлт үйлчилгээ',description:'Төслийнхөө хүргэлт, тээвэр, цэвэрлэгээ болон бусад хэрэгцээг шийдээрэй.',topics:['Хүргэлт, тээвэр','Цэвэрлэгээ','Зөвлөгөө, үнэлгээ']},
+];
+
+function CategorySection({section,index,items,loading,loadError}){
+ const offers=items.filter(item=>Number(item.cat)===index);
+ const next=sections[index+1];
+ return <section id={section.id} className="home-category-section" aria-labelledby={section.id+'-title'}>
+   <div className="category-section-inner">
+     <div className="category-section-intro">
+       <div className="category-section-copy">
+         <p className="category-index">ҮЙЛЧИЛГЭЭНИЙ АНГИЛАЛ <span>{String(index+1).padStart(2,'0')} / 06</span></p>
+         <div className="category-symbol"><LineIcon name={categoryIcons[index]} size={42}/></div>
+         <h2 id={section.id+'-title'}>{section.title}</h2>
+         <p className="category-summary">{section.description}</p>
+         <div className="category-topics">{section.topics.map(topic=><span key={topic}>{topic}</span>)}</div>
+         <div className="actions category-primary"><ButtonLink href={'/marketplace?cat='+index}>Бүх саналыг үзэх →</ButtonLink></div>
+       </div>
+       <div className="category-section-visual" aria-hidden="true"><Art cat={index}/></div>
+     </div>
+     <div className="category-preview">
+       <div className="category-preview-heading"><h3>Үйлчилгээ, бүтээгдэхүүн</h3><Link className="link" href={'/marketplace?cat='+index}>Бүгдийг харах →</Link></div>
+       {loading?<p className="loading">Саналуудыг уншиж байна…</p>:loadError?<Empty text="Саналуудыг одоогоор ачаалж чадсангүй."/>:<Cards items={offers.slice(0,3)}/>}
+     </div>
+     <nav className="category-section-nav" aria-label={section.title+' хэсгийн навигац'}>
+       <a className="section-jump" href="#home">↑ Нүүр хэсэг</a>
+       {next?<a className="section-jump" href={'#'+next.id}>{next.title} ↓</a>:<a className="section-jump" href="#home">Эхлэл рүү буцах ↑</a>}
+     </nav>
+   </div>
+ </section>;
+}
+
+export default function Home({items=[],loading=false,loadError=false}){
  const router=useRouter();
- return <section className="landing-hero" aria-labelledby="landing-heading">
+ return <>
+ <section id="home" className="landing-hero" aria-labelledby="landing-heading">
    <div className="landing-image" aria-hidden="true"/>
    <div className="landing-content">
      <div className="landing-copy">
@@ -36,8 +75,10 @@ export default function Home(){
        </form>
      </div>
      <nav className="landing-categories" aria-label="Үйлчилгээний ангилал">
-       {categories.map((c,i)=><Link key={i} href={'/marketplace?cat='+i} className={'landing-category'+(i===0?' featured':'')} aria-label={c}><LineIcon name={categoryIcons[i]} size={37}/><span>{labels[i]}</span></Link>)}
+       {categories.map((c,i)=><a key={i} href={'#'+sections[i].id} className={'landing-category'+(i===0?' featured':'')} aria-label={c}><LineIcon name={categoryIcons[i]} size={37}/><span>{labels[i]}</span></a>)}
      </nav>
    </div>
- </section>;
+ </section>
+ {sections.map((section,index)=><CategorySection key={section.id} section={section} index={index} items={items} loading={loading} loadError={loadError}/>)}
+ </>;
 }
