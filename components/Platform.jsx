@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState,useCallback} from 'react';
 import Link from 'next/link';
-import {usePathname,useRouter} from 'next/navigation';
+import {usePathname,useRouter,useSearchParams} from 'next/navigation';
 import {api,roles} from '../lib/api';
 import {Home,Marketplace,ListingDetail,Provider} from './Marketplace';
 import {Auth,Profile,Require} from './Accounts';
@@ -9,10 +9,10 @@ import {Orders,NewOrder,OrderDetail,Messages} from './Orders';
 import {Dashboard,NewListing,Later} from './Dashboard';
 import {Heading,ButtonLink} from './UI';
 function DataScreen({path,children}){const [data,setData]=useState(null),[error,setError]=useState('');useEffect(()=>{const c=new AbortController();setData(null);setError('');api(path,{signal:c.signal}).then(setData).catch(e=>{if(e.name!=='AbortError')setError(e.message)});return()=>c.abort()},[path]);return error?<p className="error">{error}</p>:data?children(data):<p className="loading">Уншиж байна…</p>}
-export default function Platform(){const pathname=usePathname(),router=useRouter(),parts=pathname.split('/').filter(Boolean);const [user,setUser]=useState(null),[ready,setReady]=useState(false),[items,setItems]=useState([]),[opportunities,setOpportunities]=useState([]),[orders,setOrders]=useState([]),[error,setError]=useState(''),[query,setQuery]=useState({});const [area,id,extra]=parts;
+export default function Platform(){const pathname=usePathname(),router=useRouter(),parts=pathname.split('/').filter(Boolean);const [user,setUser]=useState(null),[ready,setReady]=useState(false),[items,setItems]=useState([]),[opportunities,setOpportunities]=useState([]),[orders,setOrders]=useState([]),[error,setError]=useState('');const searchParams=useSearchParams(),query=Object.fromEntries(searchParams.entries());const [area,id,extra]=parts;
  const reload=useCallback(async()=>{setError('');try{const [a,b]=await Promise.all([api('/listings'),api('/opportunities')]);setItems(a);setOpportunities(b);if(user)setOrders(await api('/orders'));else setOrders([])}catch(e){setError(e.message)}},[user]);
  useEffect(()=>{api('/auth/me').then(setUser).catch(e=>{if(e.status!==401)setError(e.message)}).finally(()=>setReady(true))},[]);
- useEffect(()=>{setQuery(Object.fromEntries(new URLSearchParams(window.location.search)));reload()},[pathname,reload]);
+ useEffect(()=>{reload()},[pathname,reload]);
  const nav=user?.role==='admin'?[['/admin','Админ систем'],['/marketplace','Marketplace']]:['org','free'].includes(user?.role)?[['/dashboard','Хяналтын самбар'],['/marketplace','Marketplace'],['/messages','Мессеж'],['/profile','Профайл']]:[['/','Нүүр'],['/marketplace','Marketplace'],['/orders','Миний захиалга'],['/messages','Мессеж'],['/profile','Профайл']];
  const requireRole=(allowed,child)=><Require user={user} roles={allowed}>{child}</Require>;
  let screen;
