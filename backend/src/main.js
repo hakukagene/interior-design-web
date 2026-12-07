@@ -63,11 +63,12 @@ class Api {
  async send(req){origin(req);const u=await user(req);const o=await access(req.params.id,u),p=uuid(req.body?.peer);if(!(await peers(o,u)).some(x=>x.id===p))fail(403,'Чатын эрхгүй');return one('INSERT INTO messages(order_id,sender_id,recipient_id,body) VALUES($1,$2,$3,$4) RETURNING *',[o.id,u.id,p,str(req.body?.body,'Мессеж',4000)])}
  async adminUsers(req){await user(req,['admin']);return (await q('SELECT id,name,email,role,created_at FROM users ORDER BY created_at DESC')).rows}
 }
+Object.assign(Api.prototype,require('./lifecycle').createLifecycle({q,one,tx,user,origin,fail,str,num,uuid}));
 Controller('api')(Api);
 const routes=[
  [Get,'health','health'],[Post,'auth/register','register',true],[Post,'auth/login','login',true],[Post,'auth/logout','logout',true],[Get,'auth/me','me'],[Patch,'profile','profile'],
  [Get,'listings','listings'],[Get,'listings/:id','listing'],[Get,'providers','providerDirectory'],[Patch,'provider-profile','saveProvider'],[Get,'providers/:id','provider'],[Post,'listings','addListing'],[Delete,'listings/:id','removeListing'],[Get,'opportunities','opportunities'],
- [Get,'orders','orders'],[Post,'orders','newOrder'],[Get,'orders/:id','order'],[Post,'orders/:id/quotes','quote'],[Post,'orders/:id/accept','accept'],[Get,'orders/:id/messages','chat'],[Post,'orders/:id/messages','send'],[Get,'admin/users','adminUsers']
+ [Get,'customer-plan','getPlan'],[Patch,'customer-plan','savePlan'],[Post,'customer-plan/publish','publishPlan'],[Get,'projects/:id','getProject'],[Patch,'projects/:id','changeProject'],[Get,'providers/:id/reviews','publicReviews'],[Get,'orders','orders'],[Post,'orders','newOrder'],[Get,'orders/:id','order'],[Post,'orders/:id/quotes','quote'],[Post,'orders/:id/accept','accept'],[Get,'orders/:id/messages','chat'],[Post,'orders/:id/messages','send'],[Get,'admin/users','adminUsers']
 ];
 for(const [verb,path,name,response] of routes){const d=Object.getOwnPropertyDescriptor(Api.prototype,name);verb(path)(Api.prototype,name,d);Req()(Api.prototype,name,0);if(response){Res({passthrough:true})(Api.prototype,name,1);HttpCode(200)(Api.prototype,name,d)}}
 class AppModule{} Module({controllers:[Api]})(AppModule);

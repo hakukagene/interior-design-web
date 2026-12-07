@@ -61,3 +61,14 @@ CREATE TABLE IF NOT EXISTS provider_profiles (
  portfolio jsonb NOT NULL DEFAULT '[]'::jsonb CHECK(jsonb_typeof(portfolio)='array'),
  updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS customer_plans (
+ user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+ data jsonb NOT NULL CHECK(jsonb_typeof(data)='object'),
+ updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS project_workspaces (
+ order_id uuid PRIMARY KEY REFERENCES orders(id) ON DELETE CASCADE,
+ data jsonb NOT NULL CHECK(jsonb_typeof(data)='object'),
+ updated_at timestamptz NOT NULL DEFAULT now()
+);
