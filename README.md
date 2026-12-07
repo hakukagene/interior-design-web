@@ -87,3 +87,6 @@ Showcase images use Next.js static imports and content-hashed asset URLs instead
 
 ## V0.9 — Provider directory
 Restart backend after pulling: existing init SQL creates provider_profiles without dropping any existing data. GET /api/providers lists registered org/free accounts, including those without listings; PATCH /api/provider-profile edits the authenticated provider's public bio, links, experience, availability and up to 20 portfolio entries. Profiles show actual active listings and self-reported portfolio data. Direct requests can target a provider without choosing a listing. Edit from /profile. Portfolio supports external links, not file uploads. No fake reviews or project counts are generated.
+
+## V0.10 — Projects and tenders UX
+Projects show selected orders and pending direct requests, not invented completion percentages. Tenders show open public requests and a customer's own announcements in separate tabs, with search and category/type filters. The order form and detail page are simplified; existing quote visibility and selection rules remain unchanged. No new database schema or API changes.
