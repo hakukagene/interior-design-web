@@ -96,6 +96,14 @@ export default function Home({items=[],loading=false,loadError=false}){
    </div>
  </section>
  {sections.map((section,index)=><Chapter key={section.id} section={section} index={index} items={items} loading={loading} loadError={loadError}/>)}
- <nav className="story-rail" aria-label="Нүүр хуудасны хэсгүүд">{navItems.map(item=><a key={item.id} href={'#'+item.id} className={active===item.id?'active':''} aria-current={active===item.id?'location':undefined} aria-label={item.title} title={item.title}><span/></a>)}</nav>
+ <nav className="story-rail story-rail-named" aria-label="Нүүр хуудасны хэсгүүд">
+  {navItems.map(item=><a key={item.id} href={'#'+item.id} className={'story-rail-link'+(active===item.id?' active':'')} aria-current={active===item.id?'location':undefined}><span className="story-rail-dot" aria-hidden="true"/><span className="story-rail-label">{item.title}</span></a>)}
+ </nav>
+ <nav className="story-compact-nav" aria-label="Нүүр хуудасны хэсгүүд">
+   <label htmlFor="story-section-select">Одоо үзэж буй хэсэг</label>
+   <select id="story-section-select" value={active} onChange={event=>{window.location.hash=event.target.value}}>
+     {navItems.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}
+   </select>
+ </nav>
  </div>;
 }
