@@ -7,6 +7,7 @@ import Home,{LineIcon} from './Home';
 import {Marketplace,ListingDetail} from './Marketplace';
 import {Provider,Providers} from './Providers';
 import {Projects,Tenders} from './Workflows';
+import {Planner,Compare} from './CustomerTools';
 import {Auth,Profile,Require} from './Accounts';
 import {Orders,NewOrder,OrderDetail,Messages} from './Orders';
 import {Dashboard,NewListing,Later} from './Dashboard';
@@ -23,6 +24,8 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
  let screen;
  if(!area)screen=<Home items={items} loading={!listingsReady} loadError={listingsError}/>;
  else if(!ready)screen=<p className="loading">Уншиж байна…</p>;
+ else if(area==='planner')screen=requireRole(['customer'],<Planner/>);
+ else if(area==='compare')screen=<Compare key={query.mode||'providers'} initialMode={query.mode==='listings'?'listings':'providers'} items={items}/>;
  else if(area==='marketplace')screen=<Marketplace key={JSON.stringify(query)} query={query} items={items} loading={!listingsReady} loadError={listingsError}/>;
  else if(area==='services'&&id)screen=<DataScreen path={'/listings/'+id}>{item=><ListingDetail item={item}/>}</DataScreen>;
  else if(area==='providers'&&!id)screen=<DataScreen path="/providers">{providers=><Providers providers={providers}/>}</DataScreen>;
@@ -48,7 +51,7 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
        <span className="brand-tagline">Дизайн · Барилга · Тавилга</span>
        <nav className="main-nav" aria-label="Үндсэн цэс">{nav.map(([p,t])=><Link key={p} href={p} className={'navbtn '+((p==='/'?pathname==='/':pathname===p||pathname.startsWith(p+'/')||(p==='/marketplace'&&area==='services'))?'active':'')} aria-current={pathname===p?'page':undefined}>{t}</Link>)}</nav>
        <div className="header-actions">
-         {user?<details className="account-menu" key={pathname}><summary>{user.name}<span aria-hidden="true">⌄</span></summary><div className="account-dropdown"><span className="muted">{roles[user.role]}</span>{user.role==='admin'?<Link href="/admin">Админ систем</Link>:['org','free'].includes(user.role)?<Link href="/dashboard">Хяналтын самбар</Link>:<Link href="/orders">Миний захиалга</Link>}<Link href="/messages">Мессеж</Link>{user.role!=='admin'&&<Link href="/profile">Профайл</Link>}<button onClick={logout}>Гарах</button></div></details>:ready?<><ButtonLink href="/login" secondary>Нэвтрэх</ButtonLink><ButtonLink href="/register">Бүртгүүлэх</ButtonLink></>:<span className="muted">Уншиж байна…</span>}
+         {user?<details className="account-menu" key={pathname}><summary>{user.name}<span aria-hidden="true">⌄</span></summary><div className="account-dropdown"><span className="muted">{roles[user.role]}</span>{user.role==='admin'?<Link href="/admin">Админ систем</Link>:['org','free'].includes(user.role)?<Link href="/dashboard">Хяналтын самбар</Link>:<><Link href="/orders">Миний захиалга</Link><Link href="/planner">Төсөл төлөвлөх</Link></>}<Link href="/messages">Мессеж</Link>{user.role!=='admin'&&<Link href="/profile">Профайл</Link>}<button onClick={logout}>Гарах</button></div></details>:ready?<><ButtonLink href="/login" secondary>Нэвтрэх</ButtonLink><ButtonLink href="/register">Бүртгүүлэх</ButtonLink></>:<span className="muted">Уншиж байна…</span>}
        </div>
      </div>
    </header>

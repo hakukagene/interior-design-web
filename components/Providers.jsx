@@ -3,6 +3,7 @@ import {useState,useEffect} from 'react';
 import Link from 'next/link';
 import {api,categories} from '../lib/api';
 import {Cards,ButtonLink,Empty,Heading} from './UI';
+import {PublicReviews} from './CustomerTools';
 import {MarketPromotions} from './Marketplace';
 
 const availabilityLabels={available:'Ажил авах боломжтой',busy:'Одоогоор завгүй',unspecified:'Ажил авах төлөв тодорхойгүй'};
@@ -43,7 +44,7 @@ export function Providers({providers=[]}){
      </div><button className="btn market-filter-done" type="button" onClick={()=>setOpen(false)}>Үр дүн харах</button>
     </div>
    </aside>
-   <div className="market-results"><div className="market-results-head"><h2>Бүх гүйцэтгэгчид</h2><span role="status">{result.length} үр дүн</span></div>
+   <div className="market-results"><div className="actions"><ButtonLink href="/compare" secondary>Гүйцэтгэгч харьцуулах</ButtonLink></div><div className="market-results-head"><h2>Бүх гүйцэтгэгчид</h2><span role="status">{result.length} үр дүн</span></div>
     {result.length?<div className="provider-grid">{result.slice(0,limit).map(p=><ProviderCard key={p.id} provider={p}/>)}</div>:<Empty text="Гүйцэтгэгч олдсонгүй."/>}
     {result.length>limit&&<div className="load-more"><button className="btn secondary" onClick={()=>setLimit(n=>n+9)}>Цааш үзэх</button></div>}
    </div>
@@ -62,7 +63,7 @@ export function Provider({provider:p,user}){
   <div className="provider-profile-stats"><div><b>{p.experience_years==null?'—':p.experience_years+' жил'}</b><span>Туршлага</span></div><div><b>{p.portfolio.length}</b><span>Нийтэлсэн портфолио</span></div><div><b>{p.listings.length}</b><span>Идэвхтэй санал</span></div><div><b>{p.location||'—'}</b><span>Байршил</span></div></div>
   <nav className="provider-tabs" aria-label="Гүйцэтгэгчийн мэдээлэл">{tabs.map(([id,label])=><button key={id} className={'navbtn '+(tab===id?'active':'')} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</nav>
   <div className="provider-tab-content">
-   {tab==='about'&&<><Heading title="Компанийн тухай"/><p className="provider-long-text">{p.bio||'Танилцуулга хараахан нийтлэгдээгүй.'}</p><Heading title="Үйлчилгээний чиглэл"/><div className="provider-tags">{categoriesUsed.length?categoriesUsed.map(c=><span key={c}>{categories[c]}</span>):<span>Чиглэл хараахан нийтлэгдээгүй</span>}</div><div className="actions"><button className="btn secondary" onClick={()=>setTab('portfolio')}>Хийсэн ажлууд үзэх</button><button className="btn secondary" onClick={()=>setTab('services')}>Үйлчилгээ үзэх</button></div></>}
+   {tab==='about'&&<><PublicReviews id={p.id}/><Heading title="Компанийн тухай"/><p className="provider-long-text">{p.bio||'Танилцуулга хараахан нийтлэгдээгүй.'}</p><Heading title="Үйлчилгээний чиглэл"/><div className="provider-tags">{categoriesUsed.length?categoriesUsed.map(c=><span key={c}>{categories[c]}</span>):<span>Чиглэл хараахан нийтлэгдээгүй</span>}</div><div className="actions"><button className="btn secondary" onClick={()=>setTab('portfolio')}>Хийсэн ажлууд үзэх</button><button className="btn secondary" onClick={()=>setTab('services')}>Үйлчилгээ үзэх</button></div></>}
    {tab==='portfolio'&&<><Heading title="Хийж гүйцэтгэсэн ажлууд" sub="Гүйцэтгэгч өөрөө нийтэлсэн мэдээлэл."/><div className="provider-portfolio-grid">{p.portfolio.map((work,i)=><article className="provider-work" key={i}><span className="provider-role">{work.year||'Төсөл'}</span><h3>{work.title}</h3><p className="provider-long-text">{work.description}</p>{validLink(work.url)&&<a className="link" href={validLink(work.url)} target="_blank" rel="noopener noreferrer">Төслийн холбоос ↗</a>}</article>)}</div>{!p.portfolio.length&&<Empty text="Портфолио хараахан нийтлэгдээгүй."/>}</>}
    {tab==='services'&&<><Heading title="Үйлчилгээ, бүтээгдэхүүн, түрээс" sub="Одоогоор санал болгож буй ажлууд."/><Cards items={p.listings}/>{canRequest&&<div className="actions"><ButtonLink href={'/orders/new?provider='+p.id}>Өөр ажил санал болгох →</ButtonLink></div>}</>}
    {tab==='contact'&&<><Heading title="Холбоо барих мэдээлэл"/><div className="provider-contact"><span>Холбоо барих</span><p>{p.contact||'Оруулаагүй'}</p><span>Байршил</span><p>{p.location||'Оруулаагүй'}</p><span>Вебсайт</span><p>{validLink(p.website)?<a className="link" href={validLink(p.website)} target="_blank" rel="noopener noreferrer">{p.website} ↗</a>:'Оруулаагүй'}</p><span>Сошиал холбоос</span><p>{validLink(p.social)?<a className="link" href={validLink(p.social)} target="_blank" rel="noopener noreferrer">{p.social} ↗</a>:'Оруулаагүй'}</p></div>{canRequest&&<ButtonLink href={'/orders/new?provider='+p.id}>Ажлын хүсэлт илгээх</ButtonLink>}</>}

@@ -28,7 +28,7 @@ function WorkCard({order:o,project=false,canOpen=false,guest=false}){
   </dl>
   <div className="work-card-actions">
    <button type="button" className="work-text-button" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'Товчлох ↑':'Ажлын тайлбар ↓'}</button>
-   {canOpen?<ButtonLink href={'/orders/'+o.id}>{project?'Ажлын мэдээлэл':o.status==='open'?'Дэлгэрэнгүй':'Санал, үр дүн'} →</ButtonLink>:guest?<ButtonLink href="/login" secondary>Нэвтрэх →</ButtonLink>:null}
+   {canOpen?<ButtonLink href={'/orders/'+o.id}>{project?'Төслийг удирдах':o.status==='open'?'Дэлгэрэнгүй':'Санал, үр дүн'} →</ButtonLink>:guest?<ButtonLink href="/login" secondary>Нэвтрэх →</ButtonLink>:null}
   </div>
  </article>;
 }
@@ -47,7 +47,7 @@ export function Projects({user,orders=[]}){
  const selected=own.filter(o=>o.status==='selected'),pending=own.filter(o=>o.type==='direct'&&o.status==='open');
  const rows=tab==='selected'?selected:pending;
  return <section className="work-page">
-  <FlowHeader title={user?'Миний төслүүд':'Төслүүд'} description="Захиалсан болон гүйцэтгэгч сонгосон ажлуудаа нэг дороос удирдаарай.">{(!user||user.role==='customer')&&<ButtonLink href="/providers">Гүйцэтгэгч олох →</ButtonLink>}{user&&<ButtonLink href="/messages" secondary>Мессеж</ButtonLink>}</FlowHeader>
+  <FlowHeader title={user?'Миний төслүүд':'Төслүүд'} description="Захиалсан болон гүйцэтгэгч сонгосон ажлуудаа нэг дороос удирдаарай.">{(!user||user.role==='customer')&&<><ButtonLink href="/planner" secondary>Төсөл төлөвлөх</ButtonLink><ButtonLink href="/providers">Гүйцэтгэгч олох →</ButtonLink></>}{user&&<ButtonLink href="/messages" secondary>Мессеж</ButtonLink>}</FlowHeader>
   <div className="work-layout">
    <div className="work-main">
     {!user?<div className="work-welcome"><h2>Төслөө удирдах</h2><p>Өөрийн ажлын хүсэлт, сонгосон гүйцэтгэгч болон захиалгын мэдээллийг үзэхийн тулд нэвтэрнэ үү.</p><ButtonLink href="/login">Нэвтрэх</ButtonLink></div>:<>

@@ -54,7 +54,7 @@ export function Marketplace({items,query,loading=false,loadError=false}){
        </div>
      </aside>
      <div className="market-results">
-       <div className="market-results-head"><h2>{filter.cat!==''?(categories[Number(filter.cat)]||'Бүх санал'):'Бүх санал'}</h2><span role="status">{loading?'Уншиж байна…':loadError?'Ачаалж чадсангүй':result.length+' үр дүн'}</span></div>
+       <div className="actions"><ButtonLink href="/compare?mode=listings" secondary>Харьцуулах</ButtonLink></div><div className="market-results-head"><h2>{filter.cat!==''?(categories[Number(filter.cat)]||'Бүх санал'):'Бүх санал'}</h2><span role="status">{loading?'Уншиж байна…':loadError?'Ачаалж чадсангүй':result.length+' үр дүн'}</span></div>
        {loading?<p className="loading">Саналуудыг уншиж байна…</p>:loadError?<Empty text="Саналуудыг ачаалж чадсангүй. Дахин оролдоно уу."/>:<Cards items={result.slice(0,limit)}/>}
        {!loading&&!loadError&&result.length>limit&&<div className="load-more"><button className="btn secondary" onClick={()=>setLimit(n=>n+9)}>Цааш үзэх</button></div>}
      </div>
