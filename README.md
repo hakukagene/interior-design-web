@@ -90,3 +90,6 @@ Restart backend after pulling: existing init SQL creates provider_profiles witho
 
 ## V0.10 — Projects and tenders UX
 Projects show selected orders and pending direct requests, not invented completion percentages. Tenders show open public requests and a customer's own announcements in separate tabs, with search and category/type filters. The order form and detail page are simplified; existing quote visibility and selection rules remain unchanged. No new database schema or API changes.
+
+## V0.11 — Customer lifecycle
+Restart the API to create the additive customer_plans and project_workspaces tables. /planner saves one editable customer draft with explicit quantities/rates and publishes a real RFQ; /compare compares actual directory/listing data; order details include quote comparisons and a participant-only workspace for selected orders. Both parties must approve the same terms and weighted milestones before work starts. Providers submit reports and customers approve/revise milestones; final acceptance requires all milestones approved and a customer checklist. External payment records are manually acknowledged, not payment processing. Completed projects support repair requests and a single public review by the customer. No legal e-signature, file upload, bank integration or automatic warranty entitlement verification. Do not reset existing DB.
