@@ -84,7 +84,7 @@ function Chapter({section,index,items,loading,loadError}){
      </div>
      <div className="chapter-visual">
       <div className="chapter-art-frame"><div className="chapter-art-layer"><ShowcaseImage id={section.id} index={index}/></div></div>
-      <div className="chapter-callouts" aria-label="Үйлчилгээний чиглэл">{section.topics.map((topic,i)=><span className={'chapter-callout callout-'+i} key={topic}><LineIcon name={categoryIcons[index]} size={21}/><span>{topic}</span>{index===0&&<span className="callout-connector" aria-hidden="true"><i/></span>}</span>)}</div>
+      <div className="chapter-callouts" aria-label="Үйлчилгээний чиглэл">{section.topics.map((topic,i)=><span className={'chapter-callout callout-'+i} key={topic}><LineIcon name={categoryIcons[index]} size={21}/><span>{topic}</span><span className="callout-connector" aria-hidden="true"><i/></span></span>)}</div>
      </div>
     </div>
     <div className="chapter-bottom">

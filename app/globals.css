@@ -485,7 +485,7 @@ html{scroll-behavior:auto}
  radial-gradient(ellipse at 67% 49%,#15464a 0%,#102f33 31%,transparent 66%),
  #11292b;
 }
-.cinematic-showcase .chapter-blueprint .chapter-visual::before{
+.cinematic-showcase .story-chapter .chapter-visual::before{
  content:"";position:absolute;z-index:-1;inset:-8% -4%;
  background:
  linear-gradient(#62ded215 1px,transparent 1px),
@@ -494,38 +494,38 @@ html{scroll-behavior:auto}
  mask-image:radial-gradient(ellipse,#000 24%,transparent 75%);
  pointer-events:none;transform:perspective(850px) rotateX(18deg) rotateZ(-7deg)
 }
-.cinematic-showcase .chapter-blueprint .chapter-art-frame{
+.cinematic-showcase .story-chapter .chapter-art-frame{
  border:1px solid #74e6d9;box-shadow:0 0 5px #78fff2a6,0 0 23px #29e8d23d,0 22px 50px #0007,inset 0 0 14px #5ce8d32e;
 }
-.cinematic-showcase .chapter-blueprint .chapter-eyebrow{
+.cinematic-showcase .story-chapter .chapter-eyebrow{
  display:table;position:relative;padding-bottom:13px;margin-bottom:20px;color:#8affec;text-shadow:0 0 10px #39e2cc45
 }
-.cinematic-showcase .chapter-blueprint .chapter-eyebrow svg{vertical-align:middle;margin-right:10px}
-.cinematic-showcase .chapter-blueprint .chapter-eyebrow::after{
+.cinematic-showcase .story-chapter .chapter-eyebrow svg{vertical-align:middle;margin-right:10px}
+.cinematic-showcase .story-chapter .chapter-eyebrow::after{
  content:"";position:absolute;left:0;bottom:0;width:88px;height:1px;
  background:linear-gradient(90deg,#b8fff5,#52e8d8,transparent);
  box-shadow:0 0 6px #5aefdf88
 }
-.cinematic-showcase .chapter-blueprint .showcase-outline{
+.cinematic-showcase .story-chapter .showcase-outline{
  border-color:#65eddd;box-shadow:0 0 8px #46ebd744,inset 0 0 10px #37d9c71c;
  transition:box-shadow .25s ease,background .25s ease
 }
-.cinematic-showcase .chapter-blueprint .showcase-outline:hover{box-shadow:0 0 17px #46ebd76b,inset 0 0 12px #37d9c73b}
-.cinematic-showcase .chapter-blueprint .chapter-callout{
+.cinematic-showcase .story-chapter .showcase-outline:hover{box-shadow:0 0 17px #46ebd76b,inset 0 0 12px #37d9c73b}
+.cinematic-showcase .story-chapter .chapter-callout{
  border-color:#83e6d88a;
  background:linear-gradient(135deg,#3e8582bc,#12353be8 65%,#20595cdb);
  box-shadow:0 0 16px #49e6cf22,inset 0 0 9px #86ffef1c,0 8px 24px #0004
 }
-.cinematic-showcase .chapter-blueprint .chapter-callout::after{display:none}
-.cinematic-showcase .chapter-blueprint .callout-connector{
+.cinematic-showcase .story-chapter .chapter-callout::after{display:none}
+.cinematic-showcase .story-chapter .callout-connector{
  position:absolute;top:50%;width:clamp(24px,3vw,52px);height:1px;
  background:linear-gradient(90deg,#7ee7db55,#b6fff6);
  box-shadow:0 0 6px #65f4e0;pointer-events:none
 }
-.cinematic-showcase .chapter-blueprint .callout-0 .callout-connector,
-.cinematic-showcase .chapter-blueprint .callout-2 .callout-connector{left:100%}
-.cinematic-showcase .chapter-blueprint .callout-1 .callout-connector{right:100%;transform:scaleX(-1)}
-.cinematic-showcase .chapter-blueprint .callout-connector i{
+.cinematic-showcase .story-chapter .callout-0 .callout-connector,
+.cinematic-showcase .story-chapter .callout-2 .callout-connector{left:100%}
+.cinematic-showcase .story-chapter .callout-1 .callout-connector{right:100%;transform:scaleX(-1)}
+.cinematic-showcase .story-chapter .callout-connector i{
  position:absolute;right:-3px;top:-2.5px;width:6px;height:6px;border-radius:50%;background:#e0fffb;
  box-shadow:0 0 5px #97ffed,0 0 12px 3px #45ebd6a0
 }
@@ -544,7 +544,44 @@ html{scroll-behavior:auto}
  }
 }
 @media(max-width:720px){
- .cinematic-showcase .chapter-blueprint .callout-connector{display:none}
- .cinematic-showcase .chapter-blueprint .chapter-visual::before{inset:0;transform:none}
+ .cinematic-showcase .story-chapter .callout-connector{display:none}
+ .cinematic-showcase .story-chapter .chapter-visual::before{inset:0;transform:none}
  .cinematic-showcase .showcase-curve .curve-halo{opacity:.23;filter:blur(6px)}
+}
+
+/* V0.7.4 — shared neon language for all six category chapters.
+   Keep each chapter's existing background, photograph and layout. */
+.cinematic-showcase .story-chapter + .story-chapter{border-top:0}
+.cinematic-showcase .story-chapter + .story-chapter::before{
+ content:"";position:absolute;top:0;left:0;right:0;height:1px;z-index:2;
+ background:linear-gradient(90deg,transparent 4%,#398e89 20%,#9dfff0 50%,#398e89 80%,transparent 96%);
+ box-shadow:0 0 8px #46e8d665,0 0 20px #46e8d62c;pointer-events:none
+}
+.cinematic-showcase .story-chapter .chapter-next span{
+ border-color:#66dbce80;box-shadow:0 0 8px #48e4d32b;
+ color:#a6fff2;transition:box-shadow .22s ease,border-color .22s ease
+}
+.cinematic-showcase .story-chapter .chapter-next:hover span{
+ border-color:#a6fff2;box-shadow:0 0 14px #48e4d36b
+}
+.cinematic-showcase .story-chapter .chapter-offer:hover{
+ border-color:#6cf6e3;box-shadow:0 0 12px #46e8d32b
+}
+@media(min-width:1280px) and (min-height:560px){
+ /* All showcase chapters are dark now; override the obsolete light-chapter rail styles. */
+ .cinematic-showcase .story-rail-preview.story-rail-named:has(a[href="#construction"].active,a[href="#materials"].active){
+  background:transparent;--rail-dot-active:#c5fff5;--rail-label-active:#f4fffc
+ }
+ .cinematic-showcase .story-rail-preview.story-rail-named:has(a[href="#construction"].active,a[href="#materials"].active)::before{
+  background:linear-gradient(transparent,#63d7ca70 12%,#b7d8d355 82%,transparent)
+ }
+ .cinematic-showcase .story-rail-preview.story-rail-named:has(a[href="#construction"].active,a[href="#materials"].active) .story-rail-dot{
+  background:transparent
+ }
+ .cinematic-showcase .story-rail-preview.story-rail-named:has(a[href="#construction"].active,a[href="#materials"].active) .story-rail-link.active .story-rail-dot{
+  background:#c5fff5;border-color:#92ffef;box-shadow:0 0 6px #a2fff0,0 0 14px 4px #46f5d9a6
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ .cinematic-showcase .story-chapter .chapter-next span{transition:none}
 }
