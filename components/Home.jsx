@@ -7,7 +7,7 @@ import {ButtonLink} from './UI';
 import {money} from '../lib/api';
 import ChapterArt from './ChapterArt';
 import {useChapterMotion} from '../lib/useChapterMotion';
-import {categories} from '../lib/api';
+
 
 export function LineIcon({name, size=28}) {
  const shapes = {
@@ -22,7 +22,6 @@ export function LineIcon({name, size=28}) {
  };
  return <svg width={size} height={size} viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{shapes[name]}</svg>;
 }
-const labels=['Дизайн, төлөвлөлт','Барилга, засвар','Захиалгат тавилга','Материал, хангамж','Тоног төхөөрөмжийн түрээс','Нэмэлт үйлчилгээ'];
 const categoryIcons=['design','construction','furniture','materials','equipment','delivery'];
 
 const sections=[
@@ -35,34 +34,47 @@ const sections=[
 ];
 
 const styles=['blueprint','stone','wood','samples','industrial','logistics'];
-const chapterHeadlines=['Төсөөллөөс бодит орон зай руу.','Бат бөх сууриас шинэ орчин руу.','Таны хэмжээнд, таны хэв маягаар.','Чанар бүр жижиг деталаас.','Хэрэгтэй багаж, зөв цагтаа.','Төслийн бүх хэрэгцээг нэг дор.'];
+const chapterHeadlines=['Орон зайг ухаалгаар төлөвлөж, амьдрах таатай орчин бүтээнэ.','Санаагаа бодит орчин болгох зөв гүйцэтгэгч.','Таны орон зайд зориулсан тавилга.','Чанартай орчныг бүрдүүлэх зөв материал.','Хэрэгтэй тоног төхөөрөмж, хэрэгтэй цагтаа.','Төслийн бүх хэрэгцээг нэг дор.'];
+const shortDescriptions=['Орон зайг зөв төлөвлөх','Засвар, угсралт','Танд зориулж бүтээх','Материалын сонголт','Багаж, тоног төхөөрөмж','Хүргэлт, бусад үйлчилгээ'];
 
+function BenefitIcon({kind}){
+ return <svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
+  {kind==='layers'?<><path d="m16 4 13 7-13 7-13-7z"/><path d="m3 17 13 7 13-7M3 23l13 7 13-7"/></>:kind==='compare'?<><path d="M6 5h20l4 8-14 16L2 13zM2 13h28M6 5l10 24L26 5M11 13l5-8 5 8"/></>:<><rect x="4" y="7" width="24" height="22" rx="3"/><path d="M10 3v8m12-8v8M4 14h24m-17 7 3 3 7-7"/></>}
+ </svg>;
+}
+function StoryRail({navItems,active}){
+ return <nav className="story-rail story-rail-named story-rail-preview" aria-label="Нүүр хуудасны хэсгүүд">
+  {navItems.map((item,i)=><a key={item.id} href={'#'+item.id} className={'story-rail-link'+(active===item.id?' active':'')} aria-current={active===item.id?'location':undefined}>
+   <span className="story-rail-dot" aria-hidden="true"/>
+   <span className="story-rail-thumb" aria-hidden="true">{i===0?<span className="story-rail-photo"/>:<ChapterArt index={i-1}/>}</span>
+   <span className="story-rail-text"><strong>{item.title}</strong><small>{i===0?'Нэгдсэн шийдэл':shortDescriptions[i-1]}</small></span>
+   <span className="story-rail-arrow" aria-hidden="true">→</span>
+  </a>)}
+ </nav>;
+}
 function Chapter({section,index,items,loading,loadError}){
  const offers=items.filter(item=>Number(item.cat)===index).slice(0,2);
  const next=sections[index+1];
  return <section id={section.id} data-motion-scene className={'story-chapter chapter-'+styles[index]} aria-labelledby={section.id+'-title'}>
   <div className="chapter-sticky">
    <div className="chapter-frame">
-    <div className="chapter-topline"><span>INTERIOR CONNECTION / {String(index+1).padStart(2,'0')}</span><span>{section.title}</span></div>
     <div className="chapter-grid">
      <div className="chapter-copy">
       <p className="chapter-eyebrow"><LineIcon name={categoryIcons[index]} size={22}/>{section.title}</p>
       <h2 id={section.id+'-title'}>{chapterHeadlines[index]}</h2>
       <p className="chapter-description">{section.description}</p>
-      <div className="chapter-topics">{section.topics.map(t=><span key={t}>{t}</span>)}</div>
-      <ButtonLink href={'/marketplace?cat='+index}>Бүх саналыг үзэх ↗</ButtonLink>
+      <Link className="btn showcase-outline" href={'/marketplace?cat='+index}>{section.title} үзэх <span aria-hidden="true">→</span></Link>
      </div>
      <div className="chapter-visual">
-      <span className="chapter-big-number" aria-hidden="true">{String(index+1).padStart(2,'0')}</span>
       <div className="chapter-art-frame"><div className="chapter-art-layer"><ChapterArt index={index}/></div></div>
-      <span className="chapter-art-caption">0{index+1} / 06 — {section.title}</span>
+      <div className="chapter-callouts" aria-label="Үйлчилгээний чиглэл">{section.topics.map((topic,i)=><span className={'chapter-callout callout-'+i} key={topic}><LineIcon name={categoryIcons[index]} size={21}/><span>{topic}</span></span>)}</div>
      </div>
     </div>
     <div className="chapter-bottom">
      <div className="chapter-offers" aria-label="Сүүлийн саналууд">
       {loading?<span className="chapter-empty">Саналуудыг уншиж байна…</span>:loadError?<span className="chapter-empty">Саналыг ачаалж чадсангүй.</span>:offers.length?offers.map(item=><Link className="chapter-offer" key={item.id} href={'/services/'+item.id}><span><strong>{item.title}</strong><small>{item.provider} · {money(item.price)}</small></span><span aria-hidden="true">↗</span></Link>):<span className="chapter-empty">Одоогоор санал нийтлэгдээгүй байна.</span>}
      </div>
-     <a className="chapter-next" href={next?'#'+next.id:'#home'}>{next?'Дараагийн хэсэг':'Эхлэл рүү буцах'} <span aria-hidden="true">{next?'↓':'↑'}</span></a>
+     <a className="chapter-next" href={next?'#'+next.id:'#home'}>{next?next.title:'Эхлэл рүү буцах'} <span aria-hidden="true">{next?'↓':'↑'}</span></a>
     </div>
    </div>
   </div>
@@ -72,33 +84,34 @@ function Chapter({section,index,items,loading,loadError}){
 export default function Home({items=[],loading=false,loadError=false}){
  const router=useRouter(),root=useRef(null),active=useChapterMotion(root);
  const navItems=[{id:'home',title:'Нүүр'},...sections];
- return <div className="scroll-story" ref={root}>
+ return <div className="scroll-story cinematic-showcase" ref={root}>
  <div className="story-progress" aria-hidden="true"><span/></div>
  <section id="home" data-motion-scene className="landing-hero story-hero" aria-labelledby="landing-heading">
    <div className="landing-image" aria-hidden="true"/>
    <div className="landing-content">
      <div className="landing-copy">
        <p className="landing-kicker">INTERIOR CONNECTION</p>
-       <h1 id="landing-heading">Интерьерийн бүх<br className="desktop-break"/> үйлчилгээг нэг дор</h1>
-       <p className="landing-description">Дизайн, барилга, тавилга болон бусад хэрэгцээгээ мэргэжлийн гүйцэтгэгчидтэй холбогдон шийдээрэй.</p>
-       <form className="landing-search" onSubmit={e=>{e.preventDefault();router.push('/marketplace?q='+encodeURIComponent(String(new FormData(e.currentTarget).get('q')||'').trim()))}}>
-         <LineIcon name="search" size={25}/>
-         <input name="q" type="search" aria-label="Үйлчилгээ, бүтээгдэхүүн эсвэл гүйцэтгэгч хайх" placeholder="Үйлчилгээ, бүтээгдэхүүн, гүйцэтгэгч хайх…"/>
-         <button className="btn" type="submit">Хайх</button>
+       <h1 id="landing-heading">Таны орон зайг <br className="desktop-break"/><em>бүхэлд нь</em> шийднэ.</h1>
+       <p className="landing-description">Дизайн, төлөвлөлтөөс эхлээд барилга засвар, захиалгат тавилга хүртэл — интерьерийн цогц шийдэл нэг платформд.</p>
+       <div className="showcase-actions">
+        <Link className="btn showcase-primary" href="/rfq/new">Төслийн санал авах <span aria-hidden="true">→</span></Link>
+        <Link className="btn showcase-outline" href="/marketplace">Үйлчилгээ үзэх <span aria-hidden="true">↗</span></Link>
+       </div>
+       <form className="showcase-search" onSubmit={e=>{e.preventDefault();router.push('/marketplace?q='+encodeURIComponent(String(new FormData(e.currentTarget).get('q')||'').trim()))}}>
+         <LineIcon name="search" size={19}/><input name="q" type="search" aria-label="Үйлчилгээ, бүтээгдэхүүн эсвэл гүйцэтгэгч хайх" placeholder="Үйлчилгээ, гүйцэтгэгч хайх…"/><button type="submit">Хайх →</button>
        </form>
+       <div className="showcase-benefits">
+        <div><BenefitIcon kind="layers"/><span><strong>Цогц үйлчилгээ</strong><small>Нэг платформд</small></span></div>
+        <div><BenefitIcon kind="compare"/><span><strong>Санал харьцуулах</strong><small>Өөрт тохирох сонголт</small></span></div>
+        <div><BenefitIcon kind="calendar"/><span><strong>Шууд холбогдох</strong><small>Гүйцэтгэгчтэй</small></span></div>
+       </div>
      </div>
-     <div className="hero-bottom">
-       <nav className="landing-categories" aria-label="Үйлчилгээний ангилал">
-         {categories.map((c,i)=><a key={i} href={'#'+sections[i].id} className="landing-category" aria-label={c}><LineIcon name={categoryIcons[i]} size={37}/><span>{labels[i]}</span></a>)}
-       </nav>
-       <a href="#design" className="story-scroll-cue"><span>ДООШ ГҮЙЛГЭХ</span><span aria-hidden="true">↓</span></a>
-     </div>
+     <a href="#design" className="story-scroll-cue"><span className="showcase-mouse" aria-hidden="true"/><span>Доош гүйлгэж илүү ихийг үзнэ үү</span><span aria-hidden="true">⌄</span></a>
    </div>
+   <svg className="showcase-curve" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="showcase-curve-glow"><stop stopColor="#254e4d"/><stop offset=".3" stopColor="#6ce7d7"/><stop offset=".7" stopColor="#285858"/><stop offset="1" stopColor="#427e76"/></linearGradient></defs><path d="M0 2 Q720 190 1440 2V110H0Z" fill="#11292b"/><path d="M0 2Q720 190 1440 2" fill="none" stroke="url(#showcase-curve-glow)" strokeWidth="1.5" vectorEffect="non-scaling-stroke"/></svg>
  </section>
  {sections.map((section,index)=><Chapter key={section.id} section={section} index={index} items={items} loading={loading} loadError={loadError}/>)}
- <nav className="story-rail story-rail-named" aria-label="Нүүр хуудасны хэсгүүд">
-  {navItems.map(item=><a key={item.id} href={'#'+item.id} className={'story-rail-link'+(active===item.id?' active':'')} aria-current={active===item.id?'location':undefined}><span className="story-rail-dot" aria-hidden="true"/><span className="story-rail-label">{item.title}</span></a>)}
- </nav>
+ <StoryRail navItems={navItems} active={active}/>
  <nav className="story-compact-nav" aria-label="Нүүр хуудасны хэсгүүд">
    <label htmlFor="story-section-select">Одоо үзэж буй хэсэг</label>
    <select id="story-section-select" value={active} onChange={event=>{window.location.hash=event.target.value}}>
