@@ -2,7 +2,11 @@
 
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {Cards,ButtonLink,Empty,Art} from './UI';
+import {useRef} from 'react';
+import {ButtonLink} from './UI';
+import {money} from '../lib/api';
+import ChapterArt from './ChapterArt';
+import {useChapterMotion} from '../lib/useChapterMotion';
 import {categories} from '../lib/api';
 
 export function LineIcon({name, size=28}) {
@@ -30,38 +34,47 @@ const sections=[
  {id:'additional',title:'Нэмэлт үйлчилгээ',description:'Төслийнхөө хүргэлт, тээвэр, цэвэрлэгээ болон бусад хэрэгцээг шийдээрэй.',topics:['Хүргэлт, тээвэр','Цэвэрлэгээ','Зөвлөгөө, үнэлгээ']},
 ];
 
-function CategorySection({section,index,items,loading,loadError}){
- const offers=items.filter(item=>Number(item.cat)===index);
+const styles=['blueprint','stone','wood','samples','industrial','logistics'];
+const chapterHeadlines=['Төсөөллөөс бодит орон зай руу.','Бат бөх сууриас шинэ орчин руу.','Таны хэмжээнд, таны хэв маягаар.','Чанар бүр жижиг деталаас.','Хэрэгтэй багаж, зөв цагтаа.','Төслийн бүх хэрэгцээг нэг дор.'];
+
+function Chapter({section,index,items,loading,loadError}){
+ const offers=items.filter(item=>Number(item.cat)===index).slice(0,2);
  const next=sections[index+1];
- return <section id={section.id} className="home-category-section" aria-labelledby={section.id+'-title'}>
-   <div className="category-section-inner">
-     <div className="category-section-intro">
-       <div className="category-section-copy">
-         <p className="category-index">ҮЙЛЧИЛГЭЭНИЙ АНГИЛАЛ <span>{String(index+1).padStart(2,'0')} / 06</span></p>
-         <div className="category-symbol"><LineIcon name={categoryIcons[index]} size={42}/></div>
-         <h2 id={section.id+'-title'}>{section.title}</h2>
-         <p className="category-summary">{section.description}</p>
-         <div className="category-topics">{section.topics.map(topic=><span key={topic}>{topic}</span>)}</div>
-         <div className="actions category-primary"><ButtonLink href={'/marketplace?cat='+index}>Бүх саналыг үзэх →</ButtonLink></div>
-       </div>
-       <div className="category-section-visual" aria-hidden="true"><Art cat={index}/></div>
+ return <section id={section.id} data-motion-scene className={'story-chapter chapter-'+styles[index]} aria-labelledby={section.id+'-title'}>
+  <div className="chapter-sticky">
+   <div className="chapter-frame">
+    <div className="chapter-topline"><span>INTERIOR CONNECTION / {String(index+1).padStart(2,'0')}</span><span>{section.title}</span></div>
+    <div className="chapter-grid">
+     <div className="chapter-copy">
+      <p className="chapter-eyebrow"><LineIcon name={categoryIcons[index]} size={22}/>{section.title}</p>
+      <h2 id={section.id+'-title'}>{chapterHeadlines[index]}</h2>
+      <p className="chapter-description">{section.description}</p>
+      <div className="chapter-topics">{section.topics.map(t=><span key={t}>{t}</span>)}</div>
+      <ButtonLink href={'/marketplace?cat='+index}>Бүх саналыг үзэх ↗</ButtonLink>
      </div>
-     <div className="category-preview">
-       <div className="category-preview-heading"><h3>Үйлчилгээ, бүтээгдэхүүн</h3><Link className="link" href={'/marketplace?cat='+index}>Бүгдийг харах →</Link></div>
-       {loading?<p className="loading">Саналуудыг уншиж байна…</p>:loadError?<Empty text="Саналуудыг одоогоор ачаалж чадсангүй."/>:<Cards items={offers.slice(0,3)}/>}
+     <div className="chapter-visual">
+      <span className="chapter-big-number" aria-hidden="true">{String(index+1).padStart(2,'0')}</span>
+      <div className="chapter-art-frame"><div className="chapter-art-layer"><ChapterArt index={index}/></div></div>
+      <span className="chapter-art-caption">0{index+1} / 06 — {section.title}</span>
      </div>
-     <nav className="category-section-nav" aria-label={section.title+' хэсгийн навигац'}>
-       <a className="section-jump" href="#home">↑ Нүүр хэсэг</a>
-       {next?<a className="section-jump" href={'#'+next.id}>{next.title} ↓</a>:<a className="section-jump" href="#home">Эхлэл рүү буцах ↑</a>}
-     </nav>
+    </div>
+    <div className="chapter-bottom">
+     <div className="chapter-offers" aria-label="Сүүлийн саналууд">
+      {loading?<span className="chapter-empty">Саналуудыг уншиж байна…</span>:loadError?<span className="chapter-empty">Саналыг ачаалж чадсангүй.</span>:offers.length?offers.map(item=><Link className="chapter-offer" key={item.id} href={'/services/'+item.id}><span><strong>{item.title}</strong><small>{item.provider} · {money(item.price)}</small></span><span aria-hidden="true">↗</span></Link>):<span className="chapter-empty">Одоогоор санал нийтлэгдээгүй байна.</span>}
+     </div>
+     <a className="chapter-next" href={next?'#'+next.id:'#home'}>{next?'Дараагийн хэсэг':'Эхлэл рүү буцах'} <span aria-hidden="true">{next?'↓':'↑'}</span></a>
+    </div>
    </div>
+  </div>
  </section>;
 }
 
 export default function Home({items=[],loading=false,loadError=false}){
- const router=useRouter();
- return <>
- <section id="home" className="landing-hero" aria-labelledby="landing-heading">
+ const router=useRouter(),root=useRef(null),active=useChapterMotion(root);
+ const navItems=[{id:'home',title:'Нүүр'},...sections];
+ return <div className="scroll-story" ref={root}>
+ <div className="story-progress" aria-hidden="true"><span/></div>
+ <section id="home" data-motion-scene className="landing-hero story-hero" aria-labelledby="landing-heading">
    <div className="landing-image" aria-hidden="true"/>
    <div className="landing-content">
      <div className="landing-copy">
@@ -74,11 +87,15 @@ export default function Home({items=[],loading=false,loadError=false}){
          <button className="btn" type="submit">Хайх</button>
        </form>
      </div>
-     <nav className="landing-categories" aria-label="Үйлчилгээний ангилал">
-       {categories.map((c,i)=><a key={i} href={'#'+sections[i].id} className={'landing-category'+(i===0?' featured':'')} aria-label={c}><LineIcon name={categoryIcons[i]} size={37}/><span>{labels[i]}</span></a>)}
-     </nav>
+     <div className="hero-bottom">
+       <nav className="landing-categories" aria-label="Үйлчилгээний ангилал">
+         {categories.map((c,i)=><a key={i} href={'#'+sections[i].id} className="landing-category" aria-label={c}><LineIcon name={categoryIcons[i]} size={37}/><span>{labels[i]}</span></a>)}
+       </nav>
+       <a href="#design" className="story-scroll-cue"><span>ДООШ ГҮЙЛГЭХ</span><span aria-hidden="true">↓</span></a>
+     </div>
    </div>
  </section>
- {sections.map((section,index)=><CategorySection key={section.id} section={section} index={index} items={items} loading={loading} loadError={loadError}/>)}
- </>;
+ {sections.map((section,index)=><Chapter key={section.id} section={section} index={index} items={items} loading={loading} loadError={loadError}/>)}
+ <nav className="story-rail" aria-label="Нүүр хуудасны хэсгүүд">{navItems.map(item=><a key={item.id} href={'#'+item.id} className={active===item.id?'active':''} aria-current={active===item.id?'location':undefined} aria-label={item.title} title={item.title}><span/></a>)}</nav>
+ </div>;
 }

@@ -72,3 +72,6 @@ Production-д HTTPS, COOKIE_SECURE=true, WEB_ORIGIN=https://your-domain, API_URL
 
 ## V0.4.1 — Scrollable homepage
 Hero болон зургаан ангиллын тусдаа viewport-sized section. Ангиллын товч native hash link ашиглаж, scroll animation-гүй шууд очно. Sticky header-ийн өндрийг ResizeObserver хэмжинэ. Ангилал бүр PostgreSQL API-аас ирсэн 3 хүртэл санал, дэлгэрэнгүй marketplace link харуулна. Жижиг дэлгэц дээр контент таслахгүйн тулд section өсөж болно. Backend/schema өөрчлөгдөөгүй.
+
+## V0.5 — Scroll storytelling
+Six editorial category chapters with individual palettes and original SVG illustrations. Native scroll position drives parallax, image reveal, sticky chapters on sufficiently large screens, active anchor navigation and page progress. Anchor links remain instant; mobile and reduced-motion users get normal scrolling. Two API-backed listing previews per category. No additional dependencies or backend/schema changes. Pinterest reference was inaccessible; the animation direction is an original interpretation rather than a verified reproduction.
