@@ -66,3 +66,6 @@ npm start
 Энэ нь хөгжүүлэлтийн MVP; production-д бэлэн гэж үзэхгүй. Банк, DAN, цахим гарын үсэг, төлбөр, гэрээ, төслийн үе шат, файл upload/portfolio, үнэлгээ, байгууллагын олон ажилтан/салбар, тайлан, audit, email verification, password reset, rate limiting болон бодит цагийн чат хараахан хэрэгжээгүй. Frontend нь мэдээллээ дахин татаж шинэчилдэг. Тендерийн үнэлгээний жин/автомат оноолт байхгүй. API болон database-ийн integration test, npm build-ийг ажиллуулж баталгаажуулах шаардлагатай. Өмнөх browser demo өгөгдөл шинэ DB-д автоматаар шилжихгүй.
 
 Production-д HTTPS, COOKIE_SECURE=true, WEB_ORIGIN=https://your-domain, API_URL backend URL, хамгаалалттай DATABASE_URL, secret management, migrations, monitoring, backups, rate limiting, privacy/security review шаардлагатай. GitHub Pages дангаараа NestJS/PostgreSQL ажиллуулахгүй.
+
+## V0.4 — Dark premium UI
+Нүүр хуудас нь hero зураг, хайлт, 6 ангилалтай. Зах зээл, гүйцэтгэгчид, тендер, сонгогдсон ажлуудыг тусад нь үзүүлнэ. Локал hero зураг: public/images/interior-hero.webp (reference mockup-аас текстгүй хэсгийг тайрч оптимизац хийсэн). Backend/schema өөрчлөгдөөгүй. `npm run dev` ажиллуулж browser дээр шалгана.
