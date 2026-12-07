@@ -21,7 +21,7 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
  let screen;
  if(!area)screen=<Home items={items} loading={!listingsReady} loadError={listingsError}/>;
  else if(!ready)screen=<p className="loading">Уншиж байна…</p>;
- else if(area==='marketplace')screen=<Marketplace key={JSON.stringify(query)} query={query} items={items}/>;
+ else if(area==='marketplace')screen=<Marketplace key={JSON.stringify(query)} query={query} items={items} loading={!listingsReady} loadError={listingsError}/>;
  else if(area==='services'&&id)screen=<DataScreen path={'/listings/'+id}>{item=><ListingDetail item={item}/>}</DataScreen>;
  else if(area==='providers'&&!id)screen=<Providers items={items}/>;
  else if(area==='providers'&&id)screen=<DataScreen path={'/providers/'+id}>{provider=><Provider provider={provider}/>}</DataScreen>;
@@ -50,7 +50,7 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
        </div>
      </div>
    </header>
-   <main className={area?'wrap content-wrap':'landing-main'}>
+   <main className={area==='marketplace'?'wrap content-wrap marketplace-wrap':area?'wrap content-wrap':'landing-main'}>
      {error&&<div className="error service-error" role="alert">{error} <button className="btn secondary small" onClick={reload}>Дахин оролдох</button></div>}
      {screen}
      {area&&<footer className="footer"><span>INTERIOR CONNECTION</span><span>Интерьер ба барилгын нэгдсэн платформ · MVP</span></footer>}
