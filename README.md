@@ -81,3 +81,6 @@ The homepage uses local illustrative WebP assets in `public/images/showcase/`: h
 
 ## V0.7.1 — Image quality fix
 All 14 WebP assets are now committed in public/images/showcase/. The homepage background is an original AI-generated 1821×864 image, encoded at WebP quality 94 without upscaling, with a 320×200 thumbnail. Other six category images retain the illustrative V0.7 crops. No separate asset installation is required. Hero zoom and overlay are reduced. Pull main and refresh the browser.
+
+## V0.7.2 — Image loading reliability
+Showcase images use Next.js static imports and content-hashed asset URLs instead of runtime public path strings. Thumbnails retry with the full-resolution asset if loading fails; original SVG fallback stays visible until the image has loaded, including pre-hydration failures. Hero uses the new image and the previous hero as a fallback. Run `npm run images:check` to check all 14 local files (full pixel decoding if Sharp is installed). Stop the dev server, pull main, and restart it; refresh the browser with Ctrl+F5. If needed, delete only the .next build cache while the server is stopped. No database changes.

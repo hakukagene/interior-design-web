@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
-import {useRef,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
+import {showcaseAssets,heroBackground} from './showcaseAssets';
 import {money} from '../lib/api';
 import ChapterArt from './ChapterArt';
 import {useChapterMotion} from '../lib/useChapterMotion';
@@ -43,9 +44,20 @@ function BenefitIcon({kind}){
 }
 // Category imagery is illustrative, not an actual provider's work or product photo.
 function ShowcaseImage({id,index,thumb=false}){
- const [failed,setFailed]=useState(false);
- if(failed)return index<0?<span className="story-rail-photo"/>:<ChapterArt index={index}/>;
- return <img src={'/images/showcase/'+id+(thumb?'-thumb':'')+'.webp'} width={id==='home'?(thumb?320:1821):(thumb?240:1280)} height={id==='home'?(thumb?200:864):(thumb?140:640)} alt="" decoding="async" loading={thumb?'eager':'lazy'} onError={()=>setFailed(true)}/>;
+ const [attempt,setAttempt]=useState(0),[loaded,setLoaded]=useState(false);
+ const ref=useRef(null),asset=showcaseAssets[id];
+ const file=attempt===0?(thumb?asset.thumb:asset.full):attempt===1&&thumb?asset.full:null;
+ const src=file?.src;
+ const fail=()=>{setLoaded(false);setAttempt(current=>current===attempt?current+1:current)};
+ // Also handle images that finished or failed before React hydrated.
+ useEffect(()=>{
+  const el=ref.current;
+  if(el?.complete){if(el.naturalWidth>0)setLoaded(true);else fail()}
+ },[src]);
+ return <span className="showcase-image-slot">
+   <span className="showcase-image-fallback" aria-hidden="true">{index<0?<LineIcon name="logo" size={30}/>:<ChapterArt index={index}/>}</span>
+   {file&&<img key={src} ref={ref} src={src} width={file.width} height={file.height} alt="" decoding="async" loading={thumb?'eager':'lazy'} className={loaded?'showcase-image-loaded':''} onLoad={()=>setLoaded(true)} onError={fail}/>}
+ </span>;
 }
 function StoryRail({navItems,active}){
  return <nav className="story-rail story-rail-named story-rail-preview" aria-label="Нүүр хуудасны хэсгүүд">
@@ -92,7 +104,7 @@ export default function Home({items=[],loading=false,loadError=false}){
  return <div className="scroll-story cinematic-showcase" ref={root}>
  <div className="story-progress" aria-hidden="true"><span/></div>
  <section id="home" data-motion-scene className="landing-hero story-hero" aria-labelledby="landing-heading">
-   <div className="landing-image" aria-hidden="true"/>
+   <div className="landing-image" style={{backgroundImage:heroBackground}} aria-hidden="true"/>
    <div className="landing-content">
      <div className="landing-copy">
        <p className="landing-kicker">INTERIOR CONNECTION</p>

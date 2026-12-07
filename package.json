@@ -12,7 +12,8 @@
     "api": "npm run dev -w @interior/api",
     "api:start": "npm run start -w @interior/api",
     "db:seed": "npm run seed -w @interior/api",
-    "api:check": "npm run check -w @interior/api"
+    "api:check": "npm run check -w @interior/api",
+    "images:check": "node scripts/check-images.mjs"
   },
   "dependencies": {
     "next": "^16.0.10",
