@@ -45,7 +45,7 @@ function BenefitIcon({kind}){
 function ShowcaseImage({id,index,thumb=false}){
  const [failed,setFailed]=useState(false);
  if(failed)return index<0?<span className="story-rail-photo"/>:<ChapterArt index={index}/>;
- return <img src={'/images/showcase/'+id+(thumb?'-thumb':'')+'.webp'} width={thumb?240:1280} height={thumb?140:640} alt="" decoding="async" loading={thumb?'eager':'lazy'} onError={()=>setFailed(true)}/>;
+ return <img src={'/images/showcase/'+id+(thumb?'-thumb':'')+'.webp'} width={id==='home'?(thumb?320:1821):(thumb?240:1280)} height={id==='home'?(thumb?200:864):(thumb?140:640)} alt="" decoding="async" loading={thumb?'eager':'lazy'} onError={()=>setFailed(true)}/>;
 }
 function StoryRail({navItems,active}){
  return <nav className="story-rail story-rail-named story-rail-preview" aria-label="Нүүр хуудасны хэсгүүд">

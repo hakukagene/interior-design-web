@@ -78,3 +78,6 @@ Six editorial category chapters with individual palettes and original SVG illust
 
 ## V0.7 — Showcase imagery
 The homepage uses local illustrative WebP assets in `public/images/showcase/`: home, design, construction, furniture, materials, equipment, additional (1280×640 display assets and 240×140 thumbnails). These are AI-generated concept imagery cropped from mockups and resampled, not real completed provider projects or native high-resolution photographs. If the image bundle is not installed, the previous homepage background and category SVG illustrations are used as fallbacks. Copy the bundle's public folder into the repository root, then run npm run dev. No backend changes.
+
+## V0.7.1 — Image quality fix
+All 14 WebP assets are now committed in public/images/showcase/. The homepage background is an original AI-generated 1821×864 image, encoded at WebP quality 94 without upscaling, with a 320×200 thumbnail. Other six category images retain the illustrative V0.7 crops. No separate asset installation is required. Hero zoom and overlay are reduced. Pull main and refresh the browser.
