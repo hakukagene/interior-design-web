@@ -16,7 +16,7 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
  const reload=useCallback(async()=>{setError('');setListingsError(false);try{const a=await api('/listings');setItems(a);setListingsReady(true)}catch(e){setListingsError(true);setListingsReady(true);setError(e.message)}try{setOpportunities(await api('/opportunities'));if(user)setOrders(await api('/orders'));else setOrders([])}catch(e){setError(e.message)}},[user]);
  useEffect(()=>{api('/auth/me').then(setUser).catch(e=>{if(e.status!==401)setError(e.message)}).finally(()=>setReady(true))},[]);
  useEffect(()=>{reload()},[pathname,reload]);
- const nav=[['/marketplace','Зах зээл'],['/providers','Гүйцэтгэгчид'],['/projects','Төслүүд'],['/tenders','Тендер']];
+ const nav=[['/','Нүүр'],['/marketplace','Зах зээл'],['/providers','Гүйцэтгэгчид'],['/projects','Төслүүд'],['/tenders','Тендер']];
  const requireRole=(allowed,child)=><Require user={user} roles={allowed}>{child}</Require>;
  let screen;
  if(!area)screen=<Home items={items} loading={!listingsReady} loadError={listingsError}/>;
@@ -44,7 +44,7 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
      <div className="top">
        <Link href="/" className="logo" aria-label="Interior Connection нүүр хуудас"><span className="brand-mark"><LineIcon name="logo" size={43}/></span><span className="brand-name">INTERIOR<br/>CONNECTION</span></Link>
        <span className="brand-tagline">Дизайн · Барилга · Тавилга</span>
-       <nav className="main-nav" aria-label="Үндсэн цэс">{nav.map(([p,t])=><Link key={p} href={p} className={'navbtn '+((pathname===p||pathname.startsWith(p+'/')||(!area&&p==='/marketplace'))?'active':'')} aria-current={pathname===p?'page':undefined}>{t}</Link>)}</nav>
+       <nav className="main-nav" aria-label="Үндсэн цэс">{nav.map(([p,t])=><Link key={p} href={p} className={'navbtn '+((p==='/'?pathname==='/':pathname===p||pathname.startsWith(p+'/')||(p==='/marketplace'&&area==='services'))?'active':'')} aria-current={pathname===p?'page':undefined}>{t}</Link>)}</nav>
        <div className="header-actions">
          {user?<details className="account-menu" key={pathname}><summary>{user.name}<span aria-hidden="true">⌄</span></summary><div className="account-dropdown"><span className="muted">{roles[user.role]}</span>{user.role==='admin'?<Link href="/admin">Админ систем</Link>:['org','free'].includes(user.role)?<Link href="/dashboard">Хяналтын самбар</Link>:<Link href="/orders">Миний захиалга</Link>}<Link href="/messages">Мессеж</Link>{user.role!=='admin'&&<Link href="/profile">Профайл</Link>}<button onClick={logout}>Гарах</button></div></details>:ready?<><ButtonLink href="/login" secondary>Нэвтрэх</ButtonLink><ButtonLink href="/register">Бүртгүүлэх</ButtonLink></>:<span className="muted">Уншиж байна…</span>}
        </div>
