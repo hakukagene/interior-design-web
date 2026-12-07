@@ -1,0 +1,50 @@
+CREATE TABLE IF NOT EXISTS users (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), email text UNIQUE NOT NULL,
+ password_hash text NOT NULL, name text NOT NULL, contact text NOT NULL DEFAULT '',
+ role text NOT NULL CHECK(role IN ('customer','org','free','admin')),
+ created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS organizations (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), owner_id uuid UNIQUE NOT NULL REFERENCES users(id),
+ name text NOT NULL, verified boolean NOT NULL DEFAULT false
+);
+CREATE TABLE IF NOT EXISTS sessions (
+ token_hash text PRIMARY KEY, user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ expires_at timestamptz NOT NULL
+);
+CREATE TABLE IF NOT EXISTS categories (id integer PRIMARY KEY, name text NOT NULL);
+INSERT INTO categories VALUES (0,'Дизайн ба зураг төсөл'),(1,'Барилга ба засвар'),(2,'Тавилга үйлдвэрлэл'),(3,'Материал ба худалдаа'),(4,'Тоног төхөөрөмж ба түрээс'),(5,'Нэмэлт үйлчилгээ') ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS listings (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), owner_id uuid NOT NULL REFERENCES users(id),
+ title text NOT NULL, cat integer NOT NULL REFERENCES categories(id),
+ kind text NOT NULL CHECK(kind IN ('Үйлчилгээ','Бүтээгдэхүүн','Түрээс')),
+ price integer NOT NULL CHECK(price>=0), unit text NOT NULL DEFAULT '', loc text NOT NULL,
+ description text NOT NULL, active boolean NOT NULL DEFAULT true, created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS orders (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), owner_id uuid NOT NULL REFERENCES users(id),
+ target_id uuid REFERENCES users(id), listing_id uuid REFERENCES listings(id),
+ type text NOT NULL CHECK(type IN ('direct','rfq','tender')), title text NOT NULL,
+ cat integer NOT NULL REFERENCES categories(id), budget integer NOT NULL CHECK(budget>=0),
+ loc text NOT NULL, description text NOT NULL, deadline timestamptz,
+ status text NOT NULL DEFAULT 'open' CHECK(status IN ('open','closed','selected')),
+ selected_id uuid REFERENCES users(id), agreed_price integer CHECK(agreed_price>=0),
+ created_at timestamptz NOT NULL DEFAULT now(),
+ CHECK(type<>'direct' OR target_id IS NOT NULL), CHECK(type<>'tender' OR deadline IS NOT NULL)
+);
+CREATE TABLE IF NOT EXISTS quotes (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), order_id uuid NOT NULL REFERENCES orders(id),
+ provider_id uuid NOT NULL REFERENCES users(id), price integer NOT NULL CHECK(price>=0),
+ days integer NOT NULL CHECK(days>0), description text NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now(), UNIQUE(order_id,provider_id)
+);
+CREATE TABLE IF NOT EXISTS messages (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(), order_id uuid NOT NULL REFERENCES orders(id),
+ sender_id uuid NOT NULL REFERENCES users(id), recipient_id uuid NOT NULL REFERENCES users(id),
+ body text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), CHECK(sender_id<>recipient_id)
+);
+CREATE INDEX IF NOT EXISTS listings_owner_idx ON listings(owner_id);
+CREATE INDEX IF NOT EXISTS orders_owner_idx ON orders(owner_id);
+CREATE INDEX IF NOT EXISTS quotes_order_idx ON quotes(order_id);
+CREATE INDEX IF NOT EXISTS messages_order_idx ON messages(order_id,created_at);
+CREATE INDEX IF NOT EXISTS sessions_expiry_idx ON sessions(expires_at);

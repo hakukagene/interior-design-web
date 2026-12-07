@@ -1,0 +1,19 @@
+{
+  "name": "@interior/api",
+  "version": "0.3.0",
+  "private": true,
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --watch src/main.js",
+    "start": "node --env-file-if-exists=.env src/main.js",
+    "seed": "node --env-file-if-exists=.env src/seed.js",
+    "check": "node --check src/main.js && node --check src/db.js && node --check src/seed.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "^11.1.0",
+    "@nestjs/core": "^11.1.0",
+    "@nestjs/platform-express": "^11.1.0",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "pg": "^8.16.0"
+  }
+}
