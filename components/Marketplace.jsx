@@ -18,10 +18,9 @@ function MarketBanner({asset,label,title,description,href,cta}){
 }
 export function MarketPromotions(){
  return <aside className="market-promotions" aria-labelledby="market-promotions-title">
-   <div className="market-side-heading"><h2 id="market-promotions-title">Зар, баннер</h2><span>Санал болгох</span></div>
+   <div className="market-side-heading"><h2 id="market-promotions-title">Санал болгох</h2></div>
    <MarketBanner asset={showcaseAssets.home.full} label="ПЛАТФОРМЫН САНАЛ" title="Төслөө эндээс эхлүүл" description="Гүйцэтгэгчдээс үнийн санал аваарай." href="/rfq/new" cta="Үнийн санал авах"/>
    <MarketBanner asset={showcaseAssets.furniture.full} label="ОНЦЛОХ АНГИЛАЛ" title="Танд тохирсон тавилга" description="Захиалгат тавилгын саналуудтай танилцаарай." href="/marketplace?cat=2" cta="Тавилга үзэх"/>
-   <div className="market-ad-slot" aria-label="Зар сурталчилгааны нөөц байрлал"><svg viewBox="0 0 32 32" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="3" y="5" width="26" height="22" rx="4"/><circle cx="22" cy="11" r="2"/><path d="m4 22 8-8 7 7 4-4 6 6"/></svg><strong>Зар байрлуулах хэсэг</strong><span>Зурагт баннер · 4:5</span></div>
  </aside>;
 }
 
