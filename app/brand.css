@@ -113,3 +113,28 @@ dialog{background:#fff;color:var(--ink);border-radius:24px;box-shadow:var(--shad
 @media(max-width:1279px){.cinematic-showcase .landing-image{right:4%;left:52%}.cinematic-showcase .landing-copy{max-width:46vw}}
 @media(max-width:767px){:root{--grid-columns:4;--page-margin:16px;--grid-gutter:16px}.content-wrap,.content-wrap.marketplace-wrap{padding:24px 16px}.cinematic-showcase .story-hero .landing-content{padding:32px 16px 100px}.cinematic-showcase .landing-copy{max-width:100%}.cinematic-showcase .landing-image{position:relative;inset:auto;order:2;width:calc(100% - 32px);height:240px;margin:0 16px 96px;z-index:0}.cinematic-showcase .story-hero{display:flex;flex-direction:column}.cinematic-showcase .story-hero .landing-content{min-height:0;padding-bottom:24px}.cinematic-showcase .chapter-grid,.cinematic-showcase .chapter-stone .chapter-grid,.cinematic-showcase .chapter-samples .chapter-grid,.cinematic-showcase .chapter-logistics .chapter-grid{grid-template-columns:1fr}.market-layout{grid-template-columns:1fr}.market-filter-content{border-color:var(--line)}}
 @media(prefers-reduced-motion:reduce){.cinematic-showcase *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Customer journey — native scrolling, no scroll hijacking. */
+.journey-chapter{scroll-margin-top:var(--actual-header-height,var(--header-height));}
+.cinematic-showcase .journey-chapter .chapter-grid{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,72px)}
+.cinematic-showcase .journey-chapter .chapter-copy{opacity:calc(.35 + .65 * var(--enter,1));transform:translateY(calc((1 - var(--enter,1))*32px))}
+.cinematic-showcase .journey-chapter .chapter-art-frame{transform:translateY(calc((1 - var(--enter,1))*24px));overflow:hidden}
+.journey-chapter .showcase-image-slot>img{transform:scale(calc(1.04 + .04 * var(--travel,0)));transform-origin:center}
+.journey-topics{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px}
+.journey-topics span{border:1px solid var(--chapter-line);border-radius:8px;padding:7px 12px;color:var(--chapter-fg);font-size:13px}
+.journey-secondary{display:block;margin-top:16px;color:var(--chapter-fg);font-weight:600}
+.journey-image-caption{display:block;margin-top:12px;color:var(--chapter-muted);font-size:11px;letter-spacing:.08em}
+.journey-step{font-size:12px;color:var(--chapter-muted);font-variant-numeric:tabular-nums}
+.cinematic-showcase .journey-chapter .chapter-bottom{justify-content:space-between}
+.cinematic-showcase .journey-chapter .chapter-next{color:var(--chapter-fg)}
+.cinematic-showcase .journey-chapter .chapter-visual::before{opacity:.35}
+.inspiration-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:32px 0}
+.inspiration-art{position:relative;aspect-ratio:4/3;overflow:hidden;border-radius:12px 12px 0 0;background:var(--brand-light)}
+.inspiration-art .showcase-image-slot,.inspiration-art .showcase-image-fallback{position:absolute;inset:0;display:block}
+.inspiration-art svg,.inspiration-art img{width:100%;height:100%;object-fit:cover}
+.inspiration-art img{position:absolute;inset:0;opacity:0}
+.inspiration-art img.showcase-image-loaded{opacity:1}
+.inspiration-page h1{font-size:clamp(32px,4vw,56px)}
+.inspiration-page h2{font-size:22px}
+@media(max-width:767px){.cinematic-showcase .journey-chapter .chapter-grid{grid-template-columns:1fr}.inspiration-grid{grid-template-columns:1fr}.cinematic-showcase .journey-chapter .chapter-copy,.cinematic-showcase .journey-chapter .chapter-art-frame{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.cinematic-showcase .journey-chapter .chapter-copy,.cinematic-showcase .journey-chapter .chapter-art-frame,.journey-chapter .showcase-image-slot>img{transform:none;opacity:1}}
