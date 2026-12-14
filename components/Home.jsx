@@ -4,7 +4,6 @@ import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect,useRef,useState} from 'react';
 import {showcaseAssets,heroBackground} from './showcaseAssets';
-import {money} from '../lib/api';
 import ChapterArt from './ChapterArt';
 import {useChapterMotion} from '../lib/useChapterMotion';
 
@@ -22,21 +21,15 @@ export function LineIcon({name, size=28}) {
  };
  return <svg width={size} height={size} viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{shapes[name]}</svg>;
 }
-const categoryIcons=['design','construction','furniture','materials','equipment','delivery'];
-
-const sections=[
- {id:'design',title:'Дизайн, төлөвлөлт',description:'Орон зайнхаа өнгө төрх, зохион байгуулалт, интерьерийн шийдлийг мэргэжлийн дизайнертай хамт төлөвлөөрэй.',topics:['Интерьер дизайн','Архитектур зураг төсөл','3D визуал']},
- {id:'construction',title:'Барилга, засвар',description:'Дотор засал, угсралт, инженерийн ажлаа тохирох гүйцэтгэгчээр хийлгээрэй.',topics:['Дотор засал','Цахилгаан, сантехник','Шал, хана, тааз']},
- {id:'furniture',title:'Захиалгат тавилга',description:'Өөрийн орон зай, хэмжээ, хэв маягт тохирсон тавилгыг сонгож, захиалаарай.',topics:['Гал тогооны тавилга','Хувцасны шүүгээ','Оффис тавилга']},
- {id:'materials',title:'Материал, хангамж',description:'Интерьер болон барилгын материал, тоноглол, гэрэлтүүлгийг нэг дороос хайж олоорой.',topics:['Интерьер материал','Гэрэлтүүлэг','Тавилгын тоноглол']},
- {id:'equipment',title:'Тоног төхөөрөмжийн түрээс',description:'Ажилдаа хэрэгтэй багаж, тоног төхөөрөмжийн түрээсийн саналуудтай танилцаарай.',topics:['Гар багаж','Өргөх төхөөрөмж','Машин механизм']},
- {id:'additional',title:'Нэмэлт үйлчилгээ',description:'Төслийнхөө хүргэлт, тээвэр, цэвэрлэгээ болон бусад хэрэгцээг шийдээрэй.',topics:['Хүргэлт, тээвэр','Цэвэрлэгээ','Зөвлөгөө, үнэлгээ']},
+export const journey=[
+ {id:'inspiration',title:'Санаа авах',headline:'Төсөөллөө бодит болго.',description:'Интерьерийн хэв маяг, орон зайн шийдэл, өнгө материалын хослолоос санаа аваарай.',topics:['Интерьерийн санаа','Хэв маяг','Орон зайн шийдэл'],href:'/inspiration',cta:'Санаа авах',asset:'furniture',art:2,icon:'design',style:'stone'},
+ {id:'planning',title:'Төлөвлөх',headline:'Зөв төлөвлөлт. Зөв эхлэл.',description:'Хэрэгцээгээ тодорхойлж, ажлын үе шат болон төсвөө төлөвлөөрэй.',topics:['Хэрэгцээ','Төсөв','Ажлын үе шат'],href:'/planner',cta:'Төлөвлөгөө гаргах',asset:'design',art:0,icon:'design',style:'blueprint'},
+ {id:'marketplace',title:'Зах зээл',headline:'Орон зай бүрийн зөв сонголт.',description:'Материал, тавилга, тоног төхөөрөмж болон үйлчилгээг нэг дороос хайж, харьцуулаарай.',topics:['Материал','Тавилга','Бүтээгдэхүүн'],href:'/marketplace',cta:'Зах зээл үзэх',asset:'materials',art:3,icon:'materials',style:'market'},
+ {id:'professionals',title:'Гүйцэтгэгчид',headline:'Зөв хүмүүс. Илүү сайн үр дүн.',description:'Компани, дизайнер, бие даасан мэргэжилтнүүдийн мэдээлэл, туршлагатай танилцаарай.',topics:['Компани','Дизайнер','Freelancer'],href:'/providers',cta:'Гүйцэтгэгч хайх',asset:'construction',art:1,icon:'construction',style:'samples'},
+ {id:'projects',title:'Төсөл, тендер',headline:'Таны төсөл. Олон боломж.',description:'Ажлаа зарлаж, гүйцэтгэгчдээс үнийн санал авах эсвэл нээлттэй тендерүүдийг судлаарай.',topics:['Ажил зарлах','Үнийн санал','Тендер'],href:'/tenders',cta:'Төсөл, тендер үзэх',asset:'equipment',art:4,icon:'equipment',style:'wood'},
+ {id:'management',title:'Удирдах',headline:'Бүх зүйл таны хяналтад.',description:'Захиалга, төслийн явц, ажлын үе шат болон хугацаагаа нэг дор хянаарай.',topics:['Төслийн явц','Хугацаа','Захиалга'],href:'/projects',cta:'Төслөө удирдах',asset:'additional',art:5,icon:'delivery',style:'logistics'}
 ];
-
-const styles=['blueprint','stone','wood','samples','industrial','logistics'];
-const chapterHeadlines=['Орон зайг ухаалгаар төлөвлөж, амьдрах таатай орчин бүтээнэ.','Санаагаа бодит орчин болгох зөв гүйцэтгэгч.','Таны орон зайд зориулсан тавилга.','Чанартай орчныг бүрдүүлэх зөв материал.','Хэрэгтэй тоног төхөөрөмж, хэрэгтэй цагтаа.','Төслийн бүх хэрэгцээг нэг дор.'];
-const shortDescriptions=['Орон зайг зөв төлөвлөх','Засвар, угсралт','Танд зориулж бүтээх','Материалын сонголт','Багаж, тоног төхөөрөмж','Хүргэлт, бусад үйлчилгээ'];
-
+const sections=journey;
 function BenefitIcon({kind}){
  return <svg viewBox="0 0 32 32" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
   {kind==='layers'?<><path d="m16 4 13 7-13 7-13-7z"/><path d="m3 17 13 7 13-7M3 23l13 7 13-7"/></>:kind==='compare'?<><path d="M6 5h20l4 8-14 16L2 13zM2 13h28M6 5l10 24L26 5M11 13l5-8 5 8"/></>:<><rect x="4" y="7" width="24" height="22" rx="3"/><path d="M10 3v8m12-8v8M4 14h24m-17 7 3 3 7-7"/></>}
@@ -45,7 +38,7 @@ function BenefitIcon({kind}){
 // Category imagery is illustrative, not an actual provider's work or product photo.
 function ShowcaseImage({id,index,thumb=false}){
  const [attempt,setAttempt]=useState(0),[loaded,setLoaded]=useState(false);
- const ref=useRef(null),asset=showcaseAssets[id];
+ const ref=useRef(null),asset=showcaseAssets[id]||{};
  const file=attempt===0?(thumb?asset.thumb:asset.full):attempt===1&&thumb?asset.full:null;
  const src=file?.src;
  const fail=()=>{setLoaded(false);setAttempt(current=>current===attempt?current+1:current)};
@@ -63,41 +56,38 @@ function StoryRail({navItems,active}){
  return <nav className="story-rail story-rail-named story-rail-preview" aria-label="Нүүр хуудасны хэсгүүд">
   {navItems.map((item,i)=><a key={item.id} href={'#'+item.id} className={'story-rail-link'+(active===item.id?' active':'')} aria-current={active===item.id?'location':undefined}>
    <span className="story-rail-dot" aria-hidden="true"/>
-   <span className="story-rail-thumb" aria-hidden="true"><ShowcaseImage id={item.id} index={i-1} thumb/></span>
-   <span className="story-rail-text"><strong>{item.title}</strong><small>{i===0?'Нэгдсэн шийдэл':shortDescriptions[i-1]}</small></span>
+   <span className="story-rail-thumb" aria-hidden="true"><ShowcaseImage id={item.asset||'home'} index={item.art??-1} thumb/></span>
+   <span className="story-rail-text"><strong>{item.title}</strong><small>{i===0?'Нэгдсэн шийдэл':item.topics.join(' · ')}</small></span>
    <span className="story-rail-arrow" aria-hidden="true">→</span>
   </a>)}
  </nav>;
 }
-function Chapter({section,index,items,loading,loadError}){
- const offers=items.filter(item=>Number(item.cat)===index).slice(0,2);
+function Chapter({section,index}){
  const next=sections[index+1];
- return <section id={section.id} data-motion-scene className={'story-chapter chapter-'+styles[index]} aria-labelledby={section.id+'-title'}>
-  <div className="chapter-sticky">
-   <div className="chapter-frame">
-    <div className="chapter-grid">
-     <div className="chapter-copy">
-      <p className="chapter-eyebrow"><LineIcon name={categoryIcons[index]} size={22}/>{section.title}</p>
-      <h2 id={section.id+'-title'}>{chapterHeadlines[index]}</h2>
-      <p className="chapter-description">{section.description}</p>
-      <Link className="btn showcase-outline" href={'/marketplace?cat='+index}>{section.title} үзэх <span aria-hidden="true">→</span></Link>
-     </div>
-     <div className="chapter-visual">
-      <div className="chapter-art-frame"><div className="chapter-art-layer"><ShowcaseImage id={section.id} index={index}/></div></div>
-      <div className="chapter-callouts" aria-label="Үйлчилгээний чиглэл">{section.topics.map((topic,i)=><span className={'chapter-callout callout-'+i} key={topic}><LineIcon name={categoryIcons[index]} size={21}/><span>{topic}</span><span className="callout-connector" aria-hidden="true"><i/></span></span>)}</div>
-     </div>
+ return <section id={section.id} data-motion-scene className={'story-chapter journey-chapter chapter-'+section.style} aria-labelledby={section.id+'-title'}>
+  <div className="chapter-sticky"><div className="chapter-frame">
+   <div className="chapter-grid">
+    <div className="chapter-copy">
+     <p className="chapter-eyebrow"><LineIcon name={section.icon} size={22}/>{section.title}</p>
+     <h2 id={section.id+'-title'}>{section.headline}</h2>
+     <p className="chapter-description">{section.description}</p>
+     <div className="journey-topics">{section.topics.map(topic=><span key={topic}>{topic}</span>)}</div>
+     <Link className="btn showcase-outline" href={section.href}>{section.cta} <span aria-hidden="true">↗</span></Link>
+     {section.id==='projects'&&<Link className="journey-secondary" href="/rfq/new">Үнийн санал авах →</Link>}
     </div>
-    <div className="chapter-bottom">
-     <div className="chapter-offers" aria-label="Сүүлийн саналууд">
-      {loading?<span className="chapter-empty">Саналуудыг уншиж байна…</span>:loadError?<span className="chapter-empty">Саналыг ачаалж чадсангүй.</span>:offers.length?offers.map(item=><Link className="chapter-offer" key={item.id} href={'/services/'+item.id}><span><strong>{item.title}</strong><small>{item.provider} · {money(item.price)}</small></span><span aria-hidden="true">↗</span></Link>):<span className="chapter-empty">Одоогоор санал нийтлэгдээгүй байна.</span>}
-     </div>
-     <a className="chapter-next" href={next?'#'+next.id:'#home'}>{next?next.title:'Эхлэл рүү буцах'} <span aria-hidden="true">{next?'↓':'↑'}</span></a>
+    <div className="chapter-visual">
+     <div className="chapter-art-frame"><div className="chapter-art-layer"><ShowcaseImage id={section.asset} index={section.art}/></div></div>
+     <span className="journey-image-caption">INTERIOR CONNECTION / {section.title}</span>
     </div>
    </div>
-  </div>
+   <div className="chapter-bottom"><span className="journey-step">{String(index+2).padStart(2,'0')} / 07</span><a className="chapter-next" href={next?'#'+next.id:'#home'}>{next?next.title:'Эхлэл рүү буцах'} <span aria-hidden="true">{next?'↓':'↑'}</span></a></div>
+  </div></div>
  </section>;
 }
-
+export function Inspiration(){
+ const ideas=[{asset:'furniture',art:2,title:'Тавилга ба орон зай',href:'/marketplace?cat=2'},{asset:'materials',art:3,title:'Өнгө ба материал',href:'/marketplace?cat=3'},{asset:'design',art:0,title:'Зохион байгуулалт',href:'/marketplace?cat=0'}];
+ return <div className="inspiration-page"><p className="market-kicker">INTERIOR CONNECTION</p><h1>Интерьерийн санаа</h1><p>Орон зайн шийдлүүдийг судалж, тохирох үйлчилгээтэй танилцаарай.</p><div className="inspiration-grid">{ideas.map(idea=><article className="card" key={idea.asset}><div className="inspiration-art"><ShowcaseImage id={idea.asset} index={idea.art}/></div><div className="card-body"><h2>{idea.title}</h2><Link className="btn" href={idea.href}>Холбогдох үйлчилгээ ↗</Link></div></article>)}</div><p className="muted">Зургууд нь жишиг дүрслэл бөгөөд гүйцэтгэгчийн баталгаажсан бүтээл биш.</p></div>;
+}
 export default function Home({items=[],loading=false,loadError=false}){
  const router=useRouter(),root=useRef(null),active=useChapterMotion(root);
  const navItems=[{id:'home',title:'Нүүр'},...sections];
@@ -111,8 +101,8 @@ export default function Home({items=[],loading=false,loadError=false}){
        <h1 id="landing-heading">Таны хүссэн <br className="desktop-break"/><em>орон зай</em> эндээс эхэлнэ.</h1>
        <p className="landing-description">Санаа, материал, мэргэжилтэн — интерьерийн бүх шийдэл нэг дор.</p>
        <div className="showcase-actions">
-        <Link className="btn showcase-primary" href="/rfq/new">Төслийн санал авах <span aria-hidden="true">→</span></Link>
-        <Link className="btn showcase-outline" href="/marketplace">Үйлчилгээ үзэх <span aria-hidden="true">↗</span></Link>
+        <Link className="btn showcase-primary" href="/planner">Төслөө эхлүүлэх <span aria-hidden="true">→</span></Link>
+        <a className="btn showcase-outline" href="#inspiration">Судлах <span aria-hidden="true">↓</span></a>
        </div>
        <form className="showcase-search" onSubmit={e=>{e.preventDefault();router.push('/marketplace?q='+encodeURIComponent(String(new FormData(e.currentTarget).get('q')||'').trim()))}}>
          <LineIcon name="search" size={19}/><input name="q" type="search" aria-label="Үйлчилгээ, бүтээгдэхүүн эсвэл гүйцэтгэгч хайх" placeholder="Үйлчилгээ, гүйцэтгэгч хайх…"/><button type="submit">Хайх →</button>
@@ -123,7 +113,7 @@ export default function Home({items=[],loading=false,loadError=false}){
         <div><BenefitIcon kind="calendar"/><span><strong>Шууд холбогдох</strong><small>Гүйцэтгэгчтэй</small></span></div>
        </div>
      </div>
-     <a href="#design" className="story-scroll-cue"><span className="showcase-mouse" aria-hidden="true"/><span>Доош гүйлгэж илүү ихийг үзнэ үү</span><span aria-hidden="true">⌄</span></a>
+     <a href="#inspiration" className="story-scroll-cue"><span className="showcase-mouse" aria-hidden="true"/><span>Доош гүйлгэж илүү ихийг үзнэ үү</span><span aria-hidden="true">⌄</span></a>
    </div>
    <svg className="showcase-curve" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true">
     <defs>
