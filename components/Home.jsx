@@ -53,6 +53,17 @@ function ShowcaseImage({id,index,thumb=false}){
    {file&&<img key={src} ref={ref} src={src} width={file.width} height={file.height} alt="" decoding="async" loading={thumb?'eager':'lazy'} className={loaded?'showcase-image-loaded':''} onLoad={()=>setLoaded(true)} onError={fail}/>}
  </span>;
 }
+// Architectural drawing lines around the hero photo; decorative, drawn once on load.
+function HeroBlueprint(){
+ return <div className="hero-blueprint" aria-hidden="true">
+  <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+   <path className="bp-guide" pathLength="1" d="M-7 0H107M-7 100H107M0 -9V109M100 -9V109"/>
+   <path className="bp-dim" pathLength="1" d="M0 -5H100M0 -6.6V-3.4M100 -6.6V-3.4M-4 0V100M-5.4 0H-2.6M-5.4 100H-2.6"/>
+  </svg>
+  <span className="bp-label bp-label-w">4 800</span><span className="bp-label bp-label-h">3 200</span>
+  <span className="bp-corner bp-tl"/><span className="bp-corner bp-tr"/><span className="bp-corner bp-bl"/><span className="bp-corner bp-br"/>
+ </div>;
+}
 function StoryRail({navItems,active}){
  return <nav className="story-rail story-rail-named story-rail-preview" aria-label="Нүүр хуудасны хэсгүүд">
   {navItems.map((item,i)=><a key={item.id} href={'#'+item.id} className={'story-rail-link'+(active===item.id?' active':'')} aria-current={active===item.id?'location':undefined}>
@@ -96,10 +107,11 @@ export default function Home({items=[],loading=false,loadError=false}){
  <div className="story-progress" aria-hidden="true"><span/></div>
  <section id="home" data-motion-scene className="landing-hero story-hero" aria-labelledby="landing-heading">
    <div className="landing-image" style={{backgroundImage:`url(/journey/hero.webp), ${heroBackground}`}} aria-hidden="true"/>
+   <HeroBlueprint/>
    <div className="landing-content">
      <div className="landing-copy">
        <p className="landing-kicker">INTERIOR CONNECTION</p>
-       <h1 id="landing-heading">Таны хүссэн <br className="desktop-break"/><em>орон зай</em> эндээс эхэлнэ.</h1>
+       <h1 id="landing-heading"><span className="hero-line"><span>Таны хүссэн</span></span> <span className="hero-line"><span><em>орон зай</em> эндээс эхэлнэ.</span></span></h1>
        <p className="landing-description">Санаа, материал, мэргэжилтэн — интерьерийн бүх шийдэл нэг дор.</p>
        <div className="showcase-actions">
         <Link className="btn showcase-primary" href="/planner">Төслөө эхлүүлэх <span aria-hidden="true">→</span></Link>

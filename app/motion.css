@@ -1,0 +1,126 @@
+/* Home page motion — Architectural Blue.
+   Calm, architectural: things are drawn, revealed and settle; nothing bounces.
+   Load motion plays once; scroll motion reads --enter/--travel from useChapterMotion.
+   Everything is switched off under prefers-reduced-motion. */
+
+:root{
+ --ease-arch:cubic-bezier(.22,.61,.12,1);
+ --ease-draw:cubic-bezier(.65,0,.35,1);
+}
+
+/* Static layout (applies with or without motion). */
+.hero-line{display:block;overflow:hidden;padding-bottom:.08em;margin-bottom:-.08em}
+.hero-line>span{display:inline-block}
+.hero-blueprint{position:absolute;z-index:0;inset:8% 19% 10% 49%;pointer-events:none;color:var(--decorative-blue)}
+.hero-blueprint svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.hero-blueprint path{fill:none;stroke:currentColor;vector-effect:non-scaling-stroke}
+.hero-blueprint .bp-guide{stroke-width:1;opacity:.55}
+.hero-blueprint .bp-dim{stroke-width:1.2}
+.bp-label{position:absolute;font-size:11px;letter-spacing:.12em;font-variant-numeric:tabular-nums;color:var(--text-secondary);background:var(--background);padding:0 6px;line-height:1}
+.bp-label-w{top:-5%;left:50%;transform:translate(-50%,-50%)}
+.bp-label-h{left:-4%;top:50%;transform:translate(-50%,-50%) rotate(-90deg)}
+.bp-corner{position:absolute;width:14px;height:14px;border:0 solid var(--brand-primary)}
+.bp-tl{left:-7px;top:-7px;border-width:2px 0 0 2px}
+.bp-tr{right:-7px;top:-7px;border-width:2px 2px 0 0}
+.bp-br{right:-7px;bottom:-7px;border-width:0 2px 2px 0}
+.bp-bl{left:-7px;bottom:-7px;border-width:0 0 2px 2px}
+@media (max-width:1279px){.hero-blueprint{right:4%;left:52%}}
+@media (max-width:767px){.hero-blueprint{display:none}}
+
+@media (prefers-reduced-motion:no-preference){
+
+/* ---------- Hero: copy ---------- */
+.cinematic-showcase .landing-kicker{animation:m-fade .9s var(--ease-arch) .1s both}
+.cinematic-showcase .landing-kicker::after{transform-origin:left center;animation:m-grow-x 1.1s var(--ease-draw) .35s both}
+
+.hero-line>span{animation:m-rise-line 1.15s var(--ease-arch) both}
+.hero-line:nth-child(1)>span{animation-delay:.25s}
+.hero-line:nth-child(2)>span{animation-delay:.4s}
+.cinematic-showcase .landing-copy h1 em{background:linear-gradient(var(--decorative-blue),var(--decorative-blue)) 0 92%/0 2px no-repeat;animation:m-underline 1s var(--ease-draw) 1.35s forwards}
+
+.cinematic-showcase .landing-description{animation:m-up .9s var(--ease-arch) .7s both}
+.cinematic-showcase .showcase-actions{animation:m-up .9s var(--ease-arch) .82s both}
+.cinematic-showcase .showcase-search{animation:m-up .9s var(--ease-arch) .94s both}
+.showcase-benefits>div{animation:m-up .8s var(--ease-arch) both}
+.showcase-benefits>div:nth-child(1){animation-delay:1.06s}
+.showcase-benefits>div:nth-child(2){animation-delay:1.16s}
+.showcase-benefits>div:nth-child(3){animation-delay:1.26s}
+.cinematic-showcase .story-scroll-cue{animation:m-fade 1s ease 1.6s both}
+
+/* ---------- Hero: photo and drawing ---------- */
+.cinematic-showcase .landing-image{
+ animation:m-photo-reveal 1.5s var(--ease-arch) .45s both, m-photo-settle 2.6s var(--ease-arch) .45s both;
+ translate:0 calc(var(--travel,0) * -36px);
+}
+.hero-blueprint{translate:0 calc(var(--travel,0) * -36px)}
+.hero-blueprint path{stroke-dasharray:1;stroke-dashoffset:1}
+.hero-blueprint .bp-guide{animation:m-draw 1.6s var(--ease-draw) .2s forwards}
+.hero-blueprint .bp-dim{animation:m-draw 1.2s var(--ease-draw) 1.5s forwards}
+.bp-label{animation:m-fade .6s ease 2.3s both}
+.bp-corner{animation:m-pop .5s var(--ease-arch) both}
+.bp-tl{animation-delay:1.1s}.bp-tr{animation-delay:1.2s}.bp-br{animation-delay:1.3s}.bp-bl{animation-delay:1.4s}
+
+/* ---------- Section rail ---------- */
+.cinematic-showcase .story-rail-preview{animation:m-slide-in 1s var(--ease-arch) 1.2s both}
+.cinematic-showcase .story-rail-preview .story-rail-link{animation:m-fade .5s ease both}
+.cinematic-showcase .story-rail-preview .story-rail-link:nth-child(1){animation-delay:1.4s}
+.cinematic-showcase .story-rail-preview .story-rail-link:nth-child(2){animation-delay:1.46s}
+.cinematic-showcase .story-rail-preview .story-rail-link:nth-child(3){animation-delay:1.52s}
+.cinematic-showcase .story-rail-preview .story-rail-link:nth-child(4){animation-delay:1.58s}
+.cinematic-showcase .story-rail-preview .story-rail-link:nth-child(5){animation-delay:1.64s}
+.cinematic-showcase .story-rail-preview .story-rail-link:nth-child(6){animation-delay:1.7s}
+.cinematic-showcase .story-rail-preview .story-rail-link:nth-child(7){animation-delay:1.76s}
+.cinematic-showcase .story-rail-preview .story-rail-dot{transition:transform .35s var(--ease-arch),background-color .35s}
+.cinematic-showcase .story-rail-preview .story-rail-link.active .story-rail-dot{transform:scale(1.35)}
+
+/* ---------- Journey chapters: staggered, scroll-driven ----------
+   --enter goes 0 → 1 as a chapter comes into view; each child starts a little later. */
+.cinematic-showcase .journey-chapter .chapter-copy{opacity:1;transform:none}
+.journey-chapter .chapter-copy>*{
+ --s:0;
+ --p:clamp(0, calc((var(--enter,1) - var(--s)) / .45), 1);
+ opacity:var(--p);
+ translate:0 calc((1 - var(--p)) * 28px);
+}
+.journey-chapter .chapter-copy>.chapter-eyebrow{--s:0}
+.journey-chapter .chapter-copy>h2{--s:.08}
+.journey-chapter .chapter-copy>.chapter-description{--s:.16}
+.journey-chapter .chapter-copy>.journey-topics{--s:.24}
+.journey-chapter .chapter-copy>.btn,.journey-chapter .chapter-copy>.journey-secondary{--s:.32}
+.journey-topics span{transition:background-color .25s,border-color .25s,translate .25s var(--ease-arch)}
+.journey-topics span:hover{background:var(--brand-light);border-color:var(--decorative-blue);translate:0 -2px}
+
+.cinematic-showcase .journey-chapter .chapter-art-frame{
+ transform:none;
+ clip-path:inset(calc((1 - var(--enter,1)) * 22%) 0 0 0 round 16px);
+ translate:0 calc((1 - var(--enter,1)) * 40px);
+}
+.journey-chapter .showcase-image-slot>img{transition:scale 1.2s var(--ease-arch)}
+.journey-chapter .chapter-art-frame:hover .showcase-image-slot>img{scale:1.03}
+.journey-image-caption{opacity:clamp(0, calc((var(--enter,1) - .5) * 2), 1)}
+
+.journey-chapter .chapter-bottom{position:relative}
+.journey-chapter .chapter-bottom::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--decorative-blue);opacity:.6;transform-origin:left center;transform:scaleX(var(--enter,1))}
+
+/* ---------- Small interactions ---------- */
+.cinematic-showcase .btn span[aria-hidden]{display:inline-block;transition:translate .3s var(--ease-arch)}
+.cinematic-showcase .showcase-primary:hover span[aria-hidden],.cinematic-showcase .showcase-outline:hover span[aria-hidden]{translate:3px 0}
+.cinematic-showcase a.showcase-outline[href^="#"]:hover span[aria-hidden]{translate:0 3px}
+.showcase-search{transition:border-color .25s,box-shadow .25s}
+.showcase-search:focus-within{border-color:var(--decorative-blue);box-shadow:0 0 0 4px #8da9bc33}
+.showcase-benefits svg{transition:translate .35s var(--ease-arch),color .35s}
+.showcase-benefits>div:hover svg{translate:0 -3px;color:var(--brand-primary)}
+
+@media (max-width:767px){.cinematic-showcase .landing-image{translate:none}}
+}
+
+@keyframes m-fade{from{opacity:0}to{opacity:1}}
+@keyframes m-up{from{opacity:0;translate:0 22px}to{opacity:1;translate:0 0}}
+@keyframes m-rise-line{from{transform:translateY(105%)}to{transform:none}}
+@keyframes m-grow-x{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes m-underline{to{background-size:100% 2px}}
+@keyframes m-photo-reveal{from{clip-path:inset(100% 0 0 0 round 16px)}to{clip-path:inset(0 0 0 0 round 16px)}}
+@keyframes m-photo-settle{from{scale:1.08}to{scale:1}}
+@keyframes m-draw{to{stroke-dashoffset:0}}
+@keyframes m-pop{from{opacity:0;scale:.4}to{opacity:1;scale:1}}
+@keyframes m-slide-in{from{opacity:0;translate:24px 0}to{opacity:1;translate:0 0}}

@@ -13,7 +13,9 @@ const num=(v,name,min=0,max=2000000000)=>{if(v===''||v===null||typeof v==='boole
 const uuid=v=>{if(typeof v!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v))fail(400,'ID буруу');return v};
 function cookie(req){return (req.headers.cookie||'').split(';').map(x=>x.trim()).find(x=>x.startsWith('ic_session='))?.slice(11)}
 async function user(req,roles){const token=cookie(req);if(!token||!/^[a-f0-9]{64}$/.test(token))fail(401,'Нэвтэрнэ үү');const u=await one('SELECT u.* FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token_hash=$1 AND s.expires_at>now()',[hashToken(token)]);if(!u)fail(401,'Нэвтэрнэ үү');if(roles&&!roles.includes(u.role))fail(403,'Эрх хүрэлцэхгүй');return u}
-function origin(req){if(req.headers.origin!==process.env.WEB_ORIGIN)fail(403,'Origin зөвшөөрөгдөөгүй')}
+// WEB_ORIGIN may list several exact origins separated by commas (e.g. localhost and a LAN address).
+const webOrigins=()=>String(process.env.WEB_ORIGIN||'').split(',').map(o=>o.trim().replace(/\/+$/,'')).filter(Boolean);
+function origin(req){if(!req.headers.origin||!webOrigins().includes(req.headers.origin))fail(403,'Origin зөвшөөрөгдөөгүй')}
 const cookieOptions={httpOnly:true,sameSite:'lax',secure:process.env.COOKIE_SECURE==='true',path:'/',maxAge:7*86400000};
 async function loginSession(u,req,res){const old=cookie(req);if(old)await q('DELETE FROM sessions WHERE token_hash=$1',[hashToken(old)]);const token=randomBytes(32).toString('hex');await q("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '7 days')",[hashToken(token),u.id]);res.cookie('ic_session',token,cookieOptions);return publicUser(u)}
 async function expire(){await q("UPDATE orders SET status='closed' WHERE type='tender' AND status='open' AND deadline<=now()")}
@@ -72,5 +74,5 @@ const routes=[
 ];
 for(const [verb,path,name,response] of routes){const d=Object.getOwnPropertyDescriptor(Api.prototype,name);verb(path)(Api.prototype,name,d);Req()(Api.prototype,name,0);if(response){Res({passthrough:true})(Api.prototype,name,1);HttpCode(200)(Api.prototype,name,d)}}
 class AppModule{} Module({controllers:[Api]})(AppModule);
-async function main(){if(!process.env.WEB_ORIGIN)throw Error('WEB_ORIGIN is required');await init();const app=await NestFactory.create(AppModule);app.use((_req,res,next)=>{res.setHeader('Cache-Control','no-store');next()});app.enableShutdownHooks();await app.listen(Number(process.env.PORT||4000),'0.0.0.0')}
+async function main(){if(!webOrigins().length)throw Error('WEB_ORIGIN is required');await init();const app=await NestFactory.create(AppModule);app.use((_req,res,next)=>{res.setHeader('Cache-Control','no-store');next()});app.enableShutdownHooks();await app.listen(Number(process.env.PORT||4000),'0.0.0.0')}
 main().catch(e=>{console.error(e);process.exit(1)});

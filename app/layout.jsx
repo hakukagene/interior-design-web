@@ -1,6 +1,7 @@
 import { Manrope, Inter } from 'next/font/google';
 import './globals.css';
 import './brand.css';
+import './motion.css';
 const heading = Manrope({subsets:['latin','cyrillic','cyrillic-ext'],variable:'--font-heading',display:'swap'});
 const body = Inter({subsets:['latin','cyrillic','cyrillic-ext'],variable:'--font-body',display:'swap'});
 export const metadata = {title: 'INTERIOR CONNECTION', description: 'Интерьер, барилга засвар, тавилга ба үйлчилгээний нэгдсэн платформ'};
