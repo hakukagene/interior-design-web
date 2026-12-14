@@ -94,8 +94,8 @@ export default function Home({items=[],loading=false,loadError=false}){
  const navItems=[{id:'home',title:'Нүүр'},...sections];
  return <div className="scroll-story cinematic-showcase" ref={root}>
  <div className="story-progress" aria-hidden="true"><span/></div>
- <section id="home" data-motion-scene className="landing-hero story-hero" aria-labelledby="landing-heading">
-   <div className="landing-image" style={{backgroundImage:`url(/journey/hero.webp), ${heroBackground}`}} aria-hidden="true"/>
+ <section id="home" data-motion-scene className="landing-hero story-hero immersive-hero" aria-labelledby="landing-heading">
+   <div className="immersive-stage"><div className="landing-image" style={{backgroundImage:`url(/journey/hero.webp), ${heroBackground}`}} aria-hidden="true"/>
    <div className="landing-content">
      <div className="landing-copy">
        <p className="landing-kicker">INTERIOR CONNECTION</p>
@@ -116,7 +116,7 @@ export default function Home({items=[],loading=false,loadError=false}){
      </div>
      <a href="#inspiration" className="story-scroll-cue"><span className="showcase-mouse" aria-hidden="true"/><span>Доош гүйлгэж илүү ихийг үзнэ үү</span><span aria-hidden="true">⌄</span></a>
    </div>
-   <svg className="showcase-curve" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true">
+   </div><svg className="showcase-curve" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true">
     <defs>
       <linearGradient id="showcase-curve-glow" x1="0" y1="0" x2="1" y2="0">
         <stop stopColor="#328b86"/><stop offset=".18" stopColor="#58e2d5"/><stop offset=".5" stopColor="#d0fff9"/><stop offset=".78" stopColor="#50ddd2"/><stop offset="1" stopColor="#27726f"/>
