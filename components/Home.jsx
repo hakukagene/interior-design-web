@@ -108,8 +108,8 @@ export default function Home({items=[],loading=false,loadError=false}){
    <div className="landing-content">
      <div className="landing-copy">
        <p className="landing-kicker">INTERIOR CONNECTION</p>
-       <h1 id="landing-heading">Таны орон зайг <br className="desktop-break"/><em>бүхэлд нь</em> шийднэ.</h1>
-       <p className="landing-description">Дизайн, төлөвлөлтөөс эхлээд барилга засвар, захиалгат тавилга хүртэл — интерьерийн цогц шийдэл нэг платформд.</p>
+       <h1 id="landing-heading">Таны хүссэн <br className="desktop-break"/><em>орон зай</em> эндээс эхэлнэ.</h1>
+       <p className="landing-description">Санаа, материал, мэргэжилтэн — интерьерийн бүх шийдэл нэг дор.</p>
        <div className="showcase-actions">
         <Link className="btn showcase-primary" href="/rfq/new">Төслийн санал авах <span aria-hidden="true">→</span></Link>
         <Link className="btn showcase-outline" href="/marketplace">Үйлчилгээ үзэх <span aria-hidden="true">↗</span></Link>
