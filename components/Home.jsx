@@ -5,6 +5,7 @@ import {useRouter} from 'next/navigation';
 import {useEffect,useRef,useState} from 'react';
 import {showcaseAssets,heroBackground} from './showcaseAssets';
 import ChapterArt from './ChapterArt';
+import JourneyDepth from './JourneyDepth';
 import {useChapterMotion} from '../lib/useChapterMotion';
 
 
@@ -39,7 +40,7 @@ function BenefitIcon({kind}){
 function ShowcaseImage({id,index,thumb=false}){
  const [attempt,setAttempt]=useState(0),[loaded,setLoaded]=useState(false);
  const ref=useRef(null),asset=showcaseAssets[id]||{};
- const file=attempt===0?(thumb?asset.thumb:asset.full):attempt===1&&thumb?asset.full:null;
+ const file=attempt===0?{src:'/journey/'+id+'.webp',width:1648,height:928}:attempt===1?(thumb?asset.thumb:asset.full):attempt===2&&thumb?asset.full:null;
  const src=file?.src;
  const fail=()=>{setLoaded(false);setAttempt(current=>current===attempt?current+1:current)};
  // Also handle images that finished or failed before React hydrated.
@@ -76,7 +77,7 @@ function Chapter({section,index}){
      {section.id==='projects'&&<Link className="journey-secondary" href="/rfq/new">Үнийн санал авах →</Link>}
     </div>
     <div className="chapter-visual">
-     <div className="chapter-art-frame"><div className="chapter-art-layer"><ShowcaseImage id={section.asset} index={section.art}/></div></div>
+     <div className="chapter-art-frame"><div className="chapter-art-layer"><ShowcaseImage id={section.asset} index={section.art}/></div><JourneyDepth scene={section.id}/></div>
      <span className="journey-image-caption">INTERIOR CONNECTION / {section.title}</span>
     </div>
    </div>
@@ -94,7 +95,7 @@ export default function Home({items=[],loading=false,loadError=false}){
  return <div className="scroll-story cinematic-showcase" ref={root}>
  <div className="story-progress" aria-hidden="true"><span/></div>
  <section id="home" data-motion-scene className="landing-hero story-hero" aria-labelledby="landing-heading">
-   <div className="landing-image" style={{backgroundImage:heroBackground}} aria-hidden="true"/>
+   <div className="landing-image" style={{backgroundImage:`url(/journey/hero.webp), ${heroBackground}`}} aria-hidden="true"/>
    <div className="landing-content">
      <div className="landing-copy">
        <p className="landing-kicker">INTERIOR CONNECTION</p>
