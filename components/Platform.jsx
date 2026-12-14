@@ -3,7 +3,7 @@ import {useEffect,useState,useCallback,useRef} from 'react';
 import Link from 'next/link';
 import {usePathname,useRouter,useSearchParams} from 'next/navigation';
 import {api,roles} from '../lib/api';
-import Home,{LineIcon} from './Home';
+import Home,{LineIcon,Inspiration} from './Home';
 import {Marketplace,ListingDetail} from './Marketplace';
 import {Provider,Providers} from './Providers';
 import {Projects,Tenders} from './Workflows';
@@ -24,6 +24,7 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
  let screen;
  if(!area)screen=<Home items={items} loading={!listingsReady} loadError={listingsError}/>;
  else if(!ready)screen=<p className="loading">Уншиж байна…</p>;
+ else if(area==='inspiration')screen=<Inspiration/>;
  else if(area==='planner')screen=requireRole(['customer'],<Planner/>);
  else if(area==='compare')screen=<Compare key={query.mode||'providers'} initialMode={query.mode==='listings'?'listings':'providers'} items={items}/>;
  else if(area==='marketplace')screen=<Marketplace key={JSON.stringify(query)} query={query} items={items} loading={!listingsReady} loadError={listingsError}/>;
