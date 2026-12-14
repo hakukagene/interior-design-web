@@ -12,8 +12,8 @@ export function workStatus(o){
 }
 export const deadlineLabel=value=>value?new Date(value).toLocaleDateString('mn-MN',{timeZone:'Asia/Ulaanbaatar',year:'numeric',month:'2-digit',day:'2-digit'}):'';
 function Status({order}){return <span className={'work-status '+order.status}><i/>{workStatus(order)}</span>}
-function FlowHeader({title,description,children}){return <div className="work-page-heading"><div><h1>{title}</h1><p>{description}</p></div>{children&&<div className="work-heading-actions">{children}</div>}</div>}
-function Tabs({items,value,onChange}){return <nav className="work-tabs" aria-label="Жагсаалтын хэсгүүд">{items.map(([id,label,count])=><button type="button" key={id} className={value===id?'active':''} aria-pressed={value===id} onClick={()=>onChange(id)}>{label}{count!=null&&<span>{count}</span>}</button>)}</nav>}
+export function FlowHeader({title,description,children}){return <div className="work-page-heading"><div><h1>{title}</h1><p>{description}</p></div>{children&&<div className="work-heading-actions">{children}</div>}</div>}
+export function Tabs({items,value,onChange}){return <nav className="work-tabs" aria-label="Жагсаалтын хэсгүүд">{items.map(([id,label,count])=><button type="button" key={id} className={value===id?'active':''} aria-pressed={value===id} onClick={()=>onChange(id)}>{label}{count!=null&&<span>{count}</span>}</button>)}</nav>}
 function WorkCard({order:o,project=false,canOpen=false,guest=false}){
  const [expanded,setExpanded]=useState(false);
  return <article className="work-card">

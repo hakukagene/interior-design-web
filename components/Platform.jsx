@@ -7,6 +7,7 @@ import Home,{LineIcon,Inspiration} from './Home';
 import {Marketplace,ListingDetail} from './Marketplace';
 import {Provider,Providers} from './Providers';
 import {Projects,Tenders} from './Workflows';
+import {Progress} from './Progress';
 import {Planner,Compare} from './CustomerTools';
 import {Auth,Profile,Require} from './Accounts';
 import {Orders,NewOrder,OrderDetail,Messages} from './Orders';
@@ -19,7 +20,7 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
  const reload=useCallback(async()=>{setError('');setListingsError(false);try{const a=await api('/listings');setItems(a);setListingsReady(true)}catch(e){setListingsError(true);setListingsReady(true);setError(e.message)}try{setOpportunities(await api('/opportunities'));if(user)setOrders(await api('/orders'));else setOrders([])}catch(e){setError(e.message)}},[user]);
  useEffect(()=>{api('/auth/me').then(setUser).catch(e=>{if(e.status!==401)setError(e.message)}).finally(()=>setReady(true))},[]);
  useEffect(()=>{reload()},[pathname,reload]);
- const nav=[['/','Нүүр'],['/marketplace','Зах зээл'],['/providers','Гүйцэтгэгчид'],['/projects','Төслүүд'],['/tenders','Тендер']];
+ const nav=[['/','Нүүр'],['/marketplace','Зах зээл'],['/providers','Гүйцэтгэгчид'],['/projects','Төслүүд'],['/progress','Явц ба үнэлгээ'],['/tenders','Тендер']];
  const requireRole=(allowed,child)=><Require user={user} roles={allowed}>{child}</Require>;
  let screen;
  if(!area)screen=<Home items={items} loading={!listingsReady} loadError={listingsError}/>;
@@ -37,6 +38,7 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
  else if((area==='rfq'||area==='tenders')&&id==='new')screen=requireRole(['customer'],<NewOrder type={area==='rfq'?'rfq':'tender'}/>);
  else if(area==='orders'&&id)screen=requireRole(null,user&&<OrderDetail key={id} id={id} user={user}/>);
  else if(area==='tenders'&&!id)screen=<DataScreen path="/opportunities">{items=>user?<DataScreen path="/orders">{own=><Tenders key={user.id+':'+(query.view||'')} items={items} user={user} orders={own} initialView={query.view}/>}</DataScreen>:<Tenders items={items} user={null}/>}</DataScreen>;
+ else if(area==='progress')screen=user?<DataScreen path="/orders">{own=><Progress key={user.id} user={user} orders={own}/>}</DataScreen>:<Progress user={null}/>;
  else if(area==='projects')screen=user?<DataScreen path="/orders">{own=><Projects key={user.id} user={user} orders={own}/>}</DataScreen>:<Projects user={null}/>;
  else if(['orders','rfq','tenders'].includes(area))screen=requireRole(null,user&&<Orders items={orders} user={user} type={area==='rfq'?'rfq':area==='tenders'?'tender':undefined}/>);
  else if(area==='messages')screen=requireRole(null,<Messages items={orders}/>);
