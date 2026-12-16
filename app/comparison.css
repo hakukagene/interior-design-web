@@ -1,0 +1,23 @@
+.cmp,.cmp-matrix,.work-quotes{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.cmp-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-block:16px}
+.cmp-tools span{color:#506880;font-size:13px}
+.cmp-tools button:not(.btn){border-radius:20px;background:#eaf3fd;color:#184f82;border:1px solid #cadff3;padding:9px 15px;cursor:pointer;overflow-wrap:anywhere;max-width:100%}
+.cmp-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:8px;max-height:255px;overflow:auto;padding:12px 2px}
+.cmp-options label,.cmp-tools label{display:flex;align-items:center;gap:10px;margin:0;cursor:pointer}
+.cmp-options label{padding:12px;border:1px solid #dce6f0;border-radius:14px;background:#fff}
+.cmp-options label:has(:checked){border-color:#2872bc;background:#edf6ff}
+.cmp-options input[type=checkbox],.cmp-tools input[type=checkbox]{width:18px;height:18px;flex:none;accent-color:#165c9e;margin:0}
+.cmp-options small,.cmp-scroll small{display:block;margin-top:5px;font-weight:400;color:#526983}
+.cmp-saved{padding:16px;border:1px solid #d6e4f2;background:white;border-radius:15px}
+.cmp-saved summary{cursor:pointer;font-weight:bold}
+.cmp-scroll{overflow:auto;border:1px solid #d5e2ef;border-radius:16px;margin-block:18px;max-height:72vh}
+.cmp-scroll table{border-collapse:separate;border-spacing:0;width:100%;color:#123557;text-align:left}
+.cmp-scroll :is(td,th){padding:16px;min-width:185px;max-width:340px;background:white;border-bottom:1px solid #dce6f0;vertical-align:top;text-align:left;white-space:normal}
+.cmp-scroll th:first-child{position:sticky;left:0;min-width:134px;border-right:1px solid #d7e3ee}
+.cmp-scroll .cmp-diff>*{background:#edf6ff}
+.cmp-scroll thead th{position:sticky;top:0;z-index:1;background:#143d66;color:white}
+.cmp-scroll thead th:first-child{z-index:2}
+.cmp-scroll thead a{color:white}
+.cmp-scroll thead small{color:#c3e2ff}
+.cmp-best{display:block;width:fit-content;margin-top:8px;border-radius:10px;padding:5px 9px;background:#cef2e5;color:#105e47;font-size:12px}
+@media(max-width:650px){.cmp-scroll :is(td,th){min-width:145px;padding:11px;font-size:14px}.cmp-scroll th:first-child{min-width:96px;max-width:100px}.cmp-tools .btn{white-space:normal}}

@@ -21,7 +21,7 @@ function ProviderCard({provider:p}){
   <div className="provider-tags">{p.categories.slice(0,3).map(cat=><span key={cat}>{categories[cat]}</span>)}{p.categories.length>3&&<span>+{p.categories.length-3}</span>}</div>
   <div className="provider-card-metrics"><span><b>{p.listing_count}</b> санал</span><span><b>{p.portfolio_count}</b> портфолио</span>{p.experience_years!=null&&<span><b>{p.experience_years}</b> жил</span>}</div>
   <p className="provider-location">{p.locations.join(' · ')||'Байршил оруулаагүй'}</p><Availability provider={p}/>
-  <div className="provider-card-actions"><ButtonLink href={'/providers/'+p.id}>Профайл үзэх →</ButtonLink></div>
+  <div className="provider-card-actions"><ButtonLink href={'/providers/'+p.id}>Профайл үзэх →</ButtonLink><Link className="link" href={'/compare?mode=providers&ids='+p.id}>Харьцуулах</Link></div>
  </article>;
 }
 const blank={verified:'',day:'',q:'',cat:'',role:'',loc:'',availability:''};
@@ -163,3 +163,4 @@ function WorkMedia({work,provider,canRequest}){
  {canRequest&&<div className="actions"><ButtonLink href={requestUrl(provider,'Жишиг төсөл: '+work.title)}>Үнийн санал авах →</ButtonLink></div>}
  </>
 }
+

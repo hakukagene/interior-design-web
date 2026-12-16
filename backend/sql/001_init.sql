@@ -120,3 +120,5 @@ CREATE INDEX IF NOT EXISTS room_plans_by_owner ON room_plans(user_id,updated_at 
 -- A stable key makes the import safe on every restart.
 INSERT INTO room_plans(id,user_id,data,updated_at)
  SELECT user_id,user_id,data,updated_at FROM customer_plans ON CONFLICT(id) DO NOTHING;
+
+ALTER TABLE quotes ADD COLUMN IF NOT EXISTS warranty_months integer CHECK(warranty_months BETWEEN 0 AND 1200);

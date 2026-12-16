@@ -16,3 +16,5 @@ import './shop.css';
 import './studio.css';
 
 import './planner.css';
+
+import './comparison.css';
