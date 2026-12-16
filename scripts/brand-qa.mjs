@@ -101,11 +101,23 @@ try {
   await page.locator('.cmp-options input').nth(2).check();
   assert.equal(await page.locator('.cmp-best').count(),0);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+  await page.goto('http://localhost:3000/tenders/new');
+  await page.locator('[name=priceWeight]').fill('40');
+  await page.locator('.td-section .error').waitFor();
+  await page.locator('[name=dayWeight]').fill('40');
+  await page.locator('input[type=file]').setInputFiles({name:'plan.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4')});
+  const bid={id:'a',price:500,days:5,warranty_months:12,provider:'Studio',provider_id:'studio',description:'Offer'};
+  const auction={id:'demo',owner_id:'buyer',type:'tender',title:'Test',status:'closed',peers:[],files:[],questions:[],tender_rules:{price:50,days:30,warranty:20},quotes:[{...bid,id:'b',price:1000},bid],budget:900,cat:1};
+  await page.route('**/api/orders/demo',route=>route.fulfill({json:auction}));
+  await page.goto('http://localhost:3000/orders/demo');
+  await page.locator('.td-report').waitFor();
+  assert.deepEqual(await page.locator('.td-report tbody b').allTextContents(),['100.00','75.00']);
   await page.close();
  }
 } finally {await browser.close()}
 assert.deepEqual(failures,[]);
 console.log('Browser smoke checks passed');
+
 
 
 
