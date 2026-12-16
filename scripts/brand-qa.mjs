@@ -8,6 +8,11 @@ try {
  for(const viewport of [{width:1920,height:1080},{width:1440,height:900},{width:768,height:1024},{width:390,height:844}]){
   const page=await browser.newPage({viewport});
   page.on('pageerror',e=>failures.push(e.message));
+  await page.route('**/api/highlights',route=>route.fulfill({json:{
+   projects:[{id:'test',name:'QA Studio',completed:2}],
+   reviews:[{id:'test',name:'QA Studio',rating:5,comment:'QA review'}],
+   organizations:[{id:'test',name:'QA Studio'}]
+  }}));
   await page.goto('http://localhost:3000',{waitUntil:'domcontentloaded'});
   await page.locator('#home').waitFor();
   assert.equal(await page.locator('[data-motion-scene]').count(),7);
@@ -17,6 +22,21 @@ try {
    await page.screenshot({path:'qa-screenshots/'+viewport.width+'-'+id+'.png'});
    if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2)) failures.push(viewport.width+' overflow '+id);
   }
+  await page.getByText('QA review').waitFor();
+  await page.locator('.ic-faq summary').first().click();
+  assert.equal(await page.locator('.ic-faq details[open]').count(),1);
+  const slider=page.locator('.ic-room input');
+  await slider.press('End');
+  assert.equal(await slider.inputValue(),'100');
+  await slider.press('Home');
+  assert.equal(await slider.inputValue(),'0');
+  await slider.fill('43');
+  await page.locator('.ic-feature').scrollIntoViewIfNeeded();
+  await page.screenshot({path:'qa-screenshots/'+viewport.width+'-guide.png'});
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+  await page.locator('.ic-guide a[href="/register?role=org"]').click();
+  await page.locator('select[name="role"]').waitFor();
+  assert.equal(await page.locator('select[name="role"]').inputValue(),'org');
   for(const route of ['/inspiration','/planner','/marketplace','/providers','/tenders','/projects']){
    const response=await page.goto('http://localhost:3000'+route);
    if(!response?.ok()) failures.push(route+' HTTP '+response?.status());
