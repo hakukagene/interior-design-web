@@ -18,14 +18,14 @@ function Warranty({p}){
  const end=new Date(p.completed_at);const original=end.getUTCDate();end.setUTCDate(1);end.setUTCMonth(end.getUTCMonth()+p.terms.warranty_months);const last=new Date(Date.UTC(end.getUTCFullYear(),end.getUTCMonth()+1,0)).getUTCDate();end.setUTCDate(Math.min(original,last));
  return <p>Хүлээн авсан: {date(p.completed_at)} · Баталгаа: {p.terms.warranty_months} сар{p.terms.warranty_months>0?' · Тооцоолсон дуусах өдөр: '+date(end):''}</p>;
 }
-export function ProjectManager({id}){
+export function ProjectManager({id,onReady}){
  const initialTab=useSearchParams().get('tab');
  const [data,setData]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[tab,setTab]=useState(()=>{const t=initialTab;return ['plan','stages','payments','complete','after'].includes(t)?t:'plan'}),[checks,setChecks]=useState([false,false,false]),[editing,setEditing]=useState(false);
  const load=async()=>{try{setData(await api('/projects/'+id));setError('');setChecks([false,false,false])}catch(e){setError(e.message)}};
- useEffect(()=>{load()},[id]);
  const loaded=!!data;
  // Links from the progress page end in #project: scroll there once the workspace has loaded.
  useEffect(()=>{if(loaded&&window.location.hash==='#project')document.getElementById('project')?.scrollIntoView({block:'start'})},[loaded]);
+ useEffect(()=>{load().then(()=>onReady?.())},[id]);
  const act=async(action,body={})=>{if(busy)return;setBusy(true);setError('');try{const r=await api('/projects/'+id,{method:'PATCH',body:{...body,action,version:data.project.version}});setData(r);setEditing(false);setChecks([false,false,false])}catch(e){setError(e.message);throw e}finally{setBusy(false)}};
  if(!data)return <p className={error?'error':'loading'}>{error||'Төслийн мэдээлэл уншиж байна…'}</p>;
  const {project:p,role,price}=data,customer=role==='customer',provider=role==='provider',active=p.status==='active',completed=p.status==='completed';

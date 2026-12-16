@@ -637,13 +637,10 @@ html{scroll-behavior:auto}
 .market-banner h3{font-size:clamp(18px,1.6vw,24px);line-height:1.15;letter-spacing:-.025em;margin:0 0 7px;color:#f5faf8}
 .market-banner p{font-size:12px;line-height:1.5;color:#c0d3ce;margin:0 0 14px}
 .market-banner-cta{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;background:#1b6c65c9;border:1px solid #77e6d65c;border-radius:7px;color:#f0fffa;font-weight:650;font-size:12px}
-.market-ad-slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:125px;padding:16px;text-align:center;border:1px dashed #527b765c;border-radius:12px;color:#9db8b2;background:#132222}
-.market-ad-slot strong{font-size:12px;font-weight:600}
-.market-ad-slot span{font-size:11px;color:var(--muted)}
 @media(min-width:1150px) and (min-height:760px){.market-filter{position:sticky;top:calc(var(--actual-header-height,var(--header-height)) + 20px);max-height:calc(100dvh - var(--actual-header-height,var(--header-height)) - 40px);overflow:auto;scrollbar-width:thin}}
 @media(max-width:1450px){.market-results .cards{grid-template-columns:repeat(2,minmax(0,1fr))}.market-layout{grid-template-columns:minmax(190px,220px) minmax(0,1fr) minmax(220px,260px)}}
-@media(max-width:1149px){.market-layout{grid-template-columns:minmax(185px,220px) minmax(0,1fr)}.market-promotions{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}.market-promotions .market-side-heading{grid-column:1/-1}.market-banner{min-height:225px;aspect-ratio:auto}.market-ad-slot{height:100%}}
-@media(max-width:720px){.market-layout{grid-template-columns:minmax(0,1fr);gap:20px}.market-page-heading{margin-bottom:20px}.market-filter-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;padding:13px 16px;background:transparent;border:0;color:#dffbf4;text-align:left;font-weight:650}.market-filter-content{display:none;border-top:1px solid #36514e}.market-filter-content.is-open{display:block}.market-filter-done{display:block;width:100%;margin-top:18px}.market-results .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.market-results .card-body{padding:12px}.market-promotions{grid-template-columns:repeat(2,minmax(0,1fr))}.market-ad-slot{grid-column:1/-1}.market-banner-copy{padding:14px 12px}.market-banner h3{font-size:18px}.market-banner-cta{font-size:11px}}
+@media(max-width:1149px){.market-layout{grid-template-columns:minmax(185px,220px) minmax(0,1fr)}.market-promotions{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}.market-promotions .market-side-heading{grid-column:1/-1}.market-banner{min-height:225px;aspect-ratio:auto}}
+@media(max-width:720px){.market-layout{grid-template-columns:minmax(0,1fr);gap:20px}.market-page-heading{margin-bottom:20px}.market-filter-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;padding:13px 16px;background:transparent;border:0;color:#dffbf4;text-align:left;font-weight:650}.market-filter-content{display:none;border-top:1px solid #36514e}.market-filter-content.is-open{display:block}.market-filter-done{display:block;width:100%;margin-top:18px}.market-results .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.market-results .card-body{padding:12px}.market-promotions{grid-template-columns:repeat(2,minmax(0,1fr))}.market-banner-copy{padding:14px 12px}.market-banner h3{font-size:18px}.market-banner-cta{font-size:11px}}
 @media(max-width:390px){.market-results .cards,.market-promotions{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.market-banner{transition:none}}
 
@@ -780,3 +777,16 @@ html{scroll-behavior:auto}
 @media(max-width:700px){.lifecycle-choices,.compare-options,.lifecycle-summary{grid-template-columns:1fr}.plan-line,.stage-edit{grid-template-columns:1fr 1fr}.plan-line>strong{grid-column:1/-1}.lifecycle-total{flex-wrap:wrap}.lifecycle-summary strong{font-size:18px}}
 
 .work-card-progress{margin:8px 0 12px;color:#a9c1b9;font-size:12px}.work-card-progress .lifecycle-progress{margin:7px 0 10px}.work-card-progress b{color:#a6f5e2}
+
+/* V0.12 — stopped requests, conversation list, request total. */
+.work-status.cancelled,.work-status.declined{color:#e6b9b0}.work-status.cancelled i,.work-status.declined i{background:#d98c7e}
+.conversation{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 0;border-bottom:1px solid var(--line)}
+.conversation:last-child{border-bottom:0}
+.conversation:hover h3{color:var(--accent)}
+.conversation>div:first-child{min-width:0}
+.conversation h3{margin:0}
+.conversation p{margin:4px 0 0;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conversation.unread p{color:var(--ink);font-weight:600}
+.conversation-side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0;font-size:12px;color:var(--muted)}
+.chat-panel{scroll-margin-top:calc(var(--actual-header-height,var(--header-height)) + 16px)}
+.unread-count{min-width:22px;padding:2px 7px;border-radius:99px;background:var(--accent);color:#0d1b1c;font-weight:700;text-align:center}

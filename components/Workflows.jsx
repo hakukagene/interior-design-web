@@ -1,12 +1,14 @@
 'use client';
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
-import {api,categories,money} from '../lib/api';
+import {api,categories,money,statuses} from '../lib/api';
+import {withNext} from '../lib/session';
 import {ButtonLink,Empty} from './UI';
 
 export const workTypes={direct:'Шууд захиалга',rfq:'Үнийн санал',tender:'Тендер'};
 export function workStatus(o){
  if(o.status==='selected')return ({planning:'Нөхцөл батлах',active:'Хэрэгжиж буй',inspection:'Хүлээн авах',completed:'Дууссан'})[o.project_status]||'Гүйцэтгэгч сонгосон';
+ if(['cancelled','declined'].includes(o.status))return statuses[o.status];
  if(o.status==='closed')return o.type==='tender'?'Сонгон шалгаруулах':'Хаагдсан';
  return o.type==='direct'?'Хариу хүлээж байна':'Санал авч байна';
 }
@@ -29,7 +31,7 @@ function WorkCard({order:o,project=false,canOpen=false,guest=false}){
   {project&&o.status==='selected'&&o.project_progress!=null&&<div className="work-card-progress"><div className="split"><span>Батлагдсан гүйцэтгэл</span><b>{o.project_progress}%</b></div><div className="lifecycle-progress"><span style={{width:o.project_progress+'%'}}/></div></div>}
   <div className="work-card-actions">
    <button type="button" className="work-text-button" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'Товчлох ↑':'Ажлын тайлбар ↓'}</button>
-   {canOpen?<ButtonLink href={'/orders/'+o.id}>{project?'Төслийг удирдах':o.status==='open'?'Дэлгэрэнгүй':'Санал, үр дүн'} →</ButtonLink>:guest?<ButtonLink href="/login" secondary>Нэвтрэх →</ButtonLink>:null}
+   {canOpen?<ButtonLink href={'/orders/'+o.id}>{project&&o.status==='selected'?'Төслийг удирдах':['closed','selected'].includes(o.status)?'Санал, үр дүн':'Дэлгэрэнгүй'} →</ButtonLink>:guest?<ButtonLink href={withNext('/login','/orders/'+o.id)} secondary>Нэвтрэх →</ButtonLink>:null}
   </div>
  </article>;
 }
@@ -69,13 +71,14 @@ export function Projects({user,orders=[]}){
  const draft=customer&&plan&&!planPublished;
  const [tab,setTab]=useState(()=>selected.length||!pending.length?'selected':'pending');
  const selectedCount=selected.length;
- const rows=tab==='selected'?selected:tab==='completed'?completed:pending;
+ const stopped=own.filter(o=>o.type==='direct'&&['cancelled','declined'].includes(o.status));
+ const rows=tab==='selected'?selected:tab==='completed'?completed:tab==='stopped'?stopped:pending;
  return <section className="work-page">
   <FlowHeader title={user?'Миний төслүүд':'Төслүүд'} description="Захиалсан болон гүйцэтгэгч сонгосон ажлуудаа нэг дороос удирдаарай.">{(!user||user.role==='customer')&&<><ButtonLink href="/providers">Гүйцэтгэгч олох →</ButtonLink></>}{user&&<ButtonLink href="/messages" secondary>Мессеж</ButtonLink>}</FlowHeader>
   <div className="work-layout">
    <div className="work-main">
-    {!user?<div className="work-welcome"><h2>Төслөө удирдах</h2><p>Өөрийн ажлын хүсэлт, сонгосон гүйцэтгэгч болон захиалгын мэдээллийг үзэхийн тулд нэвтэрнэ үү.</p><ButtonLink href="/login">Нэвтрэх</ButtonLink></div>:<>
-     <Tabs items={[['selected','Идэвхтэй төсөл',selected.length],['pending',customer?'Санал хүлээж буй':'Шууд хүсэлт',pending.length+(draft?1:0)],['completed','Дууссан төсөл',completed.length]]} value={tab} onChange={setTab}/>
+{!user?<div className="work-welcome"><h2>Төслөө удирдах</h2><p>Өөрийн ажлын хүсэлт, сонгосон гүйцэтгэгч болон захиалгын мэдээллийг үзэхийн тулд нэвтэрнэ үү.</p><ButtonLink href={withNext('/login','/projects')}>Нэвтрэх</ButtonLink></div>:<>
+     <Tabs items={[['selected','Идэвхтэй төсөл',selected.length],['pending',customer?'Санал хүлээж буй':'Шууд хүсэлт',pending.length+(draft?1:0)],['completed','Дууссан төсөл',completed.length],...(stopped.length?[['stopped','Цуцалсан, татгалзсан',stopped.length]]:[])]} value={tab} onChange={setTab}/>
      {tab==='pending'&&draft&&<div className="work-list"><DraftPlan plan={plan}/></div>}
      {!(tab==='pending'&&draft&&!rows.length)&&<WorkList key={tab} rows={rows} project canOpen={()=>true} empty={tab==='completed'?'Дууссан төсөл байхгүй.':tab==='selected'?'Идэвхтэй төсөл байхгүй.':(customer?'Санал хүлээж буй хүсэлт, тендер байхгүй.':'Хариу хүлээж буй шууд хүсэлт байхгүй.')}/>}
      {user.role==='customer'&&<Link href="/tenders?view=mine" className="work-secondary-link">Миний тендер, үнийн санал →</Link>}
