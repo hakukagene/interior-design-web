@@ -1,5 +1,5 @@
 'use client';
-import {useState} from 'react';
+import {useLayoutEffect,useRef,useState} from 'react';
 import Link from 'next/link';
 import {showcaseAssets} from './showcaseAssets';
 import {categories,kinds,money,types} from '../lib/api';
@@ -25,10 +25,31 @@ export function MarketPromotions(){
  </aside>;
 }
 
+// A listing shown over the marketplace. Clicking the backdrop closes it, except as the second half of a
+// double-click on a card. Closing the native dialog on unmount returns focus to the clicked card.
+function ListingDialog({item,onClose}){
+ const ref=useRef(null);
+ useLayoutEffect(()=>{const dialog=ref.current;dialog.showModal();return()=>dialog.close()},[]);
+ return <dialog ref={ref} className="listing-dialog" aria-label={item.title} onCancel={e=>{e.preventDefault();onClose()}} onClick={e=>{if(e.target===e.currentTarget&&e.detail<2)onClose()}}>
+   <div className="modal"><button type="button" className="close" aria-label="Хаах" onClick={onClose}>×</button><ListingDetail item={item}/></div>
+ </dialog>;
+}
+
+export function useListingDialog(query,items){
+ // The open listing lives in the address (?item=…), so the browser's back button closes it and the link can be shared.
+ const opened=useRef(false);
+ const openItem=query.item&&items.find(i=>i.id===query.item);
+ const itemUrl=id=>{const p=new URLSearchParams(window.location.search);if(id)p.set('item',id);else p.delete('item');return window.location.pathname+(p.size?'?'+p:'')};
+ const open=item=>{opened.current=true;window.history.pushState(null,'',itemUrl(item.id))};
+ const close=()=>{if(opened.current){opened.current=false;window.history.back()}else window.history.replaceState(null,'',itemUrl())};
+ return {open,dialog:openItem&&<ListingDialog key={openItem.id} item={openItem} onClose={close}/>};
+}
+
 export function Marketplace({items,query,loading=false,loadError=false}){
  const [limit,setLimit]=useState(9);
  const [filter,setFilter]=useState(()=>initialFilters(query));
  const [filtersOpen,setFiltersOpen]=useState(false);
+ const {open,dialog}=useListingDialog(query,items);
  const set=(k,v)=>{setLimit(9);setFilter(f=>({...f,[k]:v}))};
  const reset=()=>{setLimit(9);setFilter(initialFilters())};
  const activeCount=Object.values(filter).filter(Boolean).length;
@@ -55,11 +76,12 @@ export function Marketplace({items,query,loading=false,loadError=false}){
      </aside>
      <div className="market-results">
        <div className="actions"><ButtonLink href="/compare?mode=listings" secondary>Харьцуулах</ButtonLink></div><div className="market-results-head"><h2>{filter.cat!==''?(categories[Number(filter.cat)]||'Бүх санал'):'Бүх санал'}</h2><span role="status">{loading?'Уншиж байна…':loadError?'Ачаалж чадсангүй':result.length+' үр дүн'}</span></div>
-       {loading?<p className="loading">Саналуудыг уншиж байна…</p>:loadError?<Empty text="Саналуудыг ачаалж чадсангүй. Дахин оролдоно уу."/>:<Cards items={result.slice(0,limit)}/>}
+       {loading?<p className="loading">Саналуудыг уншиж байна…</p>:loadError?<Empty text="Саналуудыг ачаалж чадсангүй. Дахин оролдоно уу."/>:<Cards items={result.slice(0,limit)} onOpen={open}/>}
        {!loading&&!loadError&&result.length>limit&&<div className="load-more"><button className="btn secondary" onClick={()=>setLimit(n=>n+9)}>Цааш үзэх</button></div>}
      </div>
      <MarketPromotions/>
    </div>
+   {dialog}
  </section>;
 }
 export function ListingDetail({item}){return <><Heading title={item.title} sub={categories[item.cat]}/><div className="grid2"><div className="card detail-art"><Art cat={item.cat}/></div><div className="panel" style={{marginTop:0}}><span className="tag">{item.kind}</span><h2>{money(item.price)} {item.unit}</h2><p>{item.description}</p><p>{item.loc}</p><div className="actions"><ButtonLink href={'/orders/new?listing='+item.id}>Шууд захиалах</ButtonLink><ButtonLink href={'/providers/'+item.owner_id} secondary>Гүйцэтгэгчийн профайл</ButtonLink></div></div></div></>}

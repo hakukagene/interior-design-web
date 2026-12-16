@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState,useCallback,useRef} from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import {usePathname,useRouter,useSearchParams} from 'next/navigation';
 import {api,roles} from '../lib/api';
 import Home,{LineIcon,Inspiration} from './Home';
@@ -13,6 +14,9 @@ import {Auth,Profile,Require} from './Accounts';
 import {Orders,NewOrder,OrderDetail,Messages} from './Orders';
 import {Dashboard,NewListing,Later} from './Dashboard';
 import {Heading,ButtonLink,OrderList} from './UI';
+// Design candidates, development only: /marketplace, /providers and /tenders with ?design=1, 2 or 3.
+const previews=process.env.NODE_ENV!=='production';
+const MarketDesigns=dynamic(()=>import('./designs/market')),ProviderDesigns=dynamic(()=>import('./designs/providers')),TenderDesigns=dynamic(()=>import('./designs/tenders')),DesignSwitch=dynamic(()=>import('./designs/shared').then(m=>m.DesignSwitch));
 function DataScreen({path,children}){const [data,setData]=useState(null),[error,setError]=useState('');useEffect(()=>{const c=new AbortController();setData(null);setError('');api(path,{signal:c.signal}).then(setData).catch(e=>{if(e.name!=='AbortError')setError(e.message)});return()=>c.abort()},[path]);return error?<p className="error">{error}</p>:data?children(data):<p className="loading">Уншиж байна…</p>}
 export default function Platform(){const pathname=usePathname(),router=useRouter(),parts=pathname.split('/').filter(Boolean);const [user,setUser]=useState(null),[ready,setReady]=useState(false),[items,setItems]=useState([]),[listingsReady,setListingsReady]=useState(false),[listingsError,setListingsError]=useState(false),[opportunities,setOpportunities]=useState([]),[orders,setOrders]=useState([]),[error,setError]=useState('');const searchParams=useSearchParams(),query=Object.fromEntries(searchParams.entries());const [area,id,extra]=parts;
  const headerRef=useRef(null),shellRef=useRef(null);
@@ -20,24 +24,27 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
  const reload=useCallback(async()=>{setError('');setListingsError(false);try{const a=await api('/listings');setItems(a);setListingsReady(true)}catch(e){setListingsError(true);setListingsReady(true);setError(e.message)}try{setOpportunities(await api('/opportunities'));if(user)setOrders(await api('/orders'));else setOrders([])}catch(e){setError(e.message)}},[user]);
  useEffect(()=>{api('/auth/me').then(setUser).catch(e=>{if(e.status!==401)setError(e.message)}).finally(()=>setReady(true))},[]);
  useEffect(()=>{reload()},[pathname,reload]);
- const nav=[['/','Нүүр'],['/marketplace','Зах зээл'],['/providers','Гүйцэтгэгчид'],['/projects','Төслүүд'],['/progress','Явц ба үнэлгээ'],['/tenders','Тендер']];
+ const nav=[['/','Нүүр'],['/marketplace','Зах зээл'],['/providers','Гүйцэтгэгчид'],['/tenders','Тендер']];
  const requireRole=(allowed,child)=><Require user={user} roles={allowed}>{child}</Require>;
+ const design=previews&&['1','2','3'].includes(query.design)?query.design:'',switchable=previews&&!id&&['marketplace','providers','tenders'].includes(area);
+ const TenderScreen=design?TenderDesigns:Tenders;
  let screen;
  if(!area)screen=<Home items={items} loading={!listingsReady} loadError={listingsError}/>;
  else if(!ready)screen=<p className="loading">Уншиж байна…</p>;
  else if(area==='inspiration')screen=<Inspiration/>;
  else if(area==='planner')screen=requireRole(['customer'],<Planner/>);
- else if(area==='compare')screen=<Compare key={query.mode||'providers'} initialMode={query.mode==='listings'?'listings':'providers'} items={items}/>;
- else if(area==='marketplace')screen=<Marketplace key={JSON.stringify(query)} query={query} items={items} loading={!listingsReady} loadError={listingsError}/>;
+ else if(area==='compare')screen=<Compare key={(query.mode||'providers')+(query.ids||'')} initialMode={query.mode==='listings'?'listings':'providers'} initialIds={(query.ids||'').split(',').filter(Boolean).slice(0,4)} items={items}/>;
+ else if(area==='marketplace'&&design)screen=<MarketDesigns design={design} query={query} items={items} loading={!listingsReady} loadError={listingsError}/>;
+ else if(area==='marketplace')screen=<Marketplace key={JSON.stringify({...query,item:undefined})} query={query} items={items} loading={!listingsReady} loadError={listingsError}/>;
  else if(area==='services'&&id)screen=<DataScreen path={'/listings/'+id}>{item=><ListingDetail item={item}/>}</DataScreen>;
- else if(area==='providers'&&!id)screen=<DataScreen path="/providers">{providers=><Providers providers={providers}/>}</DataScreen>;
+ else if(area==='providers'&&!id)screen=<DataScreen path="/providers">{providers=>design?<ProviderDesigns design={design} providers={providers} items={items} user={user}/>:<Providers providers={providers}/>}</DataScreen>;
  else if(area==='providers'&&id)screen=<DataScreen path={'/providers/'+id}>{provider=><Provider key={provider.id} provider={provider} user={user}/>}</DataScreen>;
  else if(area==='login'||area==='register')screen=<Auth key={area} register={area==='register'} onUser={setUser}/>;
  else if(area==='profile')screen=requireRole(null,user&&<Profile user={user} onUser={setUser}/>);
  else if(area==='orders'&&id==='new')screen=requireRole(['customer'],query.listing?<DataScreen path={'/listings/'+query.listing}>{listing=><NewOrder type="direct" listing={listing}/>}</DataScreen>:query.provider?<DataScreen path={'/providers/'+query.provider}>{provider=><NewOrder type="direct" provider={provider}/>}</DataScreen>:<div className="panel">Эхлээд үйлчилгээ эсвэл гүйцэтгэгч сонгоно уу. <ButtonLink href="/marketplace">Зах зээл</ButtonLink> <ButtonLink href="/providers" secondary>Гүйцэтгэгчид</ButtonLink></div>);
  else if((area==='rfq'||area==='tenders')&&id==='new')screen=requireRole(['customer'],<NewOrder type={area==='rfq'?'rfq':'tender'}/>);
  else if(area==='orders'&&id)screen=requireRole(null,user&&<OrderDetail key={id} id={id} user={user}/>);
- else if(area==='tenders'&&!id)screen=<DataScreen path="/opportunities">{items=>user?<DataScreen path="/orders">{own=><Tenders key={user.id+':'+(query.view||'')} items={items} user={user} orders={own} initialView={query.view}/>}</DataScreen>:<Tenders items={items} user={null}/>}</DataScreen>;
+ else if(area==='tenders'&&!id)screen=<DataScreen path="/opportunities">{items=>user?<DataScreen path="/orders">{own=><TenderScreen key={user.id+':'+(query.view||'')} design={design} items={items} user={user} orders={own} initialView={query.view}/>}</DataScreen>:<TenderScreen design={design} items={items} user={null}/>}</DataScreen>;
  else if(area==='progress')screen=user?<DataScreen path="/orders">{own=><Progress key={user.id} user={user} orders={own}/>}</DataScreen>:<Progress user={null}/>;
  else if(area==='projects')screen=user?<DataScreen path="/orders">{own=><Projects key={user.id} user={user} orders={own}/>}</DataScreen>:<Projects user={null}/>;
  else if(['orders','rfq','tenders'].includes(area))screen=requireRole(null,user&&<Orders items={orders} user={user} type={area==='rfq'?'rfq':area==='tenders'?'tender':undefined}/>);
@@ -54,13 +61,14 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
        <span className="brand-tagline">Дизайн · Барилга · Тавилга</span>
        <nav className="main-nav" aria-label="Үндсэн цэс">{nav.map(([p,t])=><Link key={p} href={p} className={'navbtn '+((p==='/'?pathname==='/':pathname===p||pathname.startsWith(p+'/')||(p==='/marketplace'&&area==='services'))?'active':'')} aria-current={pathname===p?'page':undefined}>{t}</Link>)}</nav>
        <div className="header-actions">
-         {user?<details className="account-menu" key={pathname}><summary>{user.name}<span aria-hidden="true">⌄</span></summary><div className="account-dropdown"><span className="muted">{roles[user.role]}</span>{user.role==='admin'?<Link href="/admin">Админ систем</Link>:['org','free'].includes(user.role)?<Link href="/dashboard">Хяналтын самбар</Link>:<><Link href="/orders">Миний захиалга</Link><Link href="/planner">Төсөл төлөвлөх</Link></>}<Link href="/messages">Мессеж</Link>{user.role!=='admin'&&<Link href="/profile">Профайл</Link>}<button onClick={logout}>Гарах</button></div></details>:ready?<><ButtonLink href="/login" secondary>Нэвтрэх</ButtonLink><ButtonLink href="/register">Бүртгүүлэх</ButtonLink></>:<span className="muted">Уншиж байна…</span>}
+         {user?<details className="account-menu" key={pathname}><summary>{user.name}<span aria-hidden="true">⌄</span></summary><div className="account-dropdown"><span className="muted">{roles[user.role]}</span>{user.role==='admin'?<Link href="/admin">Админ систем</Link>:['org','free'].includes(user.role)?<><Link href="/dashboard">Хяналтын самбар</Link><Link href="/projects">Миний төслүүд</Link><Link href="/progress">Явц ба үнэлгээ</Link></>:<><Link href="/planner">Төсөл үүсгэх</Link><Link href="/projects">Миний төслүүд</Link><Link href="/progress">Явц ба үнэлгээ</Link><Link href="/orders">Миний захиалга</Link></>}<Link href="/messages">Мессеж</Link>{user.role!=='admin'&&<Link href="/profile">Профайл</Link>}<button onClick={logout}>Гарах</button></div></details>:ready?<><ButtonLink href="/login" secondary>Нэвтрэх</ButtonLink><ButtonLink href="/register">Бүртгүүлэх</ButtonLink></>:<span className="muted">Уншиж байна…</span>}
        </div>
      </div>
    </header>
    <main className={(area==='marketplace'||area==='providers'&&!id)?'wrap content-wrap marketplace-wrap':area?'wrap content-wrap':'landing-main'}>
      {error&&<div className="error service-error" role="alert">{error} <button className="btn secondary small" onClick={reload}>Дахин оролдох</button></div>}
      {screen}
+     {switchable&&<DesignSwitch path={'/'+area} design={design}/>}
      {area&&<footer className="footer"><span>INTERIOR CONNECTION</span><span>Интерьер ба барилгын нэгдсэн платформ · MVP</span></footer>}
    </main>
  </div>

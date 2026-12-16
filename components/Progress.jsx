@@ -76,7 +76,7 @@ export function Progress({user,orders=[]}){
   :<>
    <Tabs items={[['active','Явагдаж буй',active.length],['completed','Дууссан',completed.length]]} value={tab} onChange={setTab}/>
    {rows.length?<div className="progress-list">{rows.map(o=><ProjectCard key={o.id} order={o} user={user}/>)}</div>
-   :<div className="work-empty"><p>{tab==='active'?'Гүйцэтгэгч сонгогдсон идэвхтэй төсөл алга. Захиалагч саналаас гүйцэтгэгч сонгосны дараа төсөл энд гарна.':'Дууссан төсөл алга.'}</p>{user.role==='customer'?<ButtonLink href="/planner">Төсөл эхлүүлэх</ButtonLink>:<ButtonLink href="/tenders">Нээлттэй ажил харах</ButtonLink>}</div>}
+   :<div className="work-empty"><p>{tab==='active'?'Гүйцэтгэгч сонгогдсон идэвхтэй төсөл алга. Захиалагч саналаас гүйцэтгэгч сонгосны дараа төсөл энд гарна.':'Дууссан төсөл алга.'}</p>{user.role==='customer'?<ButtonLink href="/providers">Гүйцэтгэгч олох</ButtonLink>:<ButtonLink href="/tenders">Нээлттэй ажил харах</ButtonLink>}</div>}
   </>}
  </section>;
 }

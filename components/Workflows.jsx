@@ -1,7 +1,7 @@
 'use client';
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
 import Link from 'next/link';
-import {categories,money} from '../lib/api';
+import {api,categories,money} from '../lib/api';
 import {ButtonLink,Empty} from './UI';
 
 export const workTypes={direct:'Шууд захиалга',rfq:'Үнийн санал',tender:'Тендер'};
@@ -37,23 +37,47 @@ function WorkList({rows,project,canOpen,guest,empty}){
  const [limit,setLimit]=useState(8);
  return <>{rows.length?<div className="work-list">{rows.slice(0,limit).map(o=><WorkCard key={o.id} order={o} project={project} canOpen={canOpen(o)} guest={guest}/>)}</div>:<div className="work-empty"><Empty text={empty}/></div>}{rows.length>limit&&<div className="load-more"><button className="btn secondary" onClick={()=>setLimit(n=>n+8)}>Цааш үзэх</button></div>}</>;
 }
+// A plan the customer saved in the planner but has not published. It exists only in customer_plans, not as an order.
+function DraftPlan({plan}){
+ return <article className="work-card">
+  <div className="work-card-heading"><span className="work-type">Төсөл төлөвлөгч · {plan.space}</span><span className="work-status draft"><i/>Ноорог</span></div>
+  <h3>{plan.title}</h3>
+  <dl className="work-meta">
+   <div><dt>Байршил</dt><dd>{plan.location}</dd></div>
+   <div><dt>Талбай</dt><dd>{plan.area} м²</dd></div>
+   <div><dt>Тооцоолсон төсөв</dt><dd>{money(plan.total)}</dd></div>
+  </dl>
+  <p className="muted">Хадгалсан ч нийтлээгүй байна. Нийтэлсний дараа гүйцэтгэгчид үнийн санал илгээнэ.</p>
+  <div className="work-card-actions"><span/><ButtonLink href="/planner">Үргэлжлүүлж нийтлэх →</ButtonLink></div>
+ </article>;
+}
 function HowItWorks({project=false}){
  const steps=project?[['Хүсэлт илгээх','Үйлчилгээ эсвэл гүйцэтгэгч сонгоно.'],['Санал тохирох','Үнэ, хугацааг харьцуулж сонгоно.'],['Ажлаа хянах','Сонгосон ажлын мэдээлэл, чатыг нээнэ.']]:[['Ажлаа зарлах','Ажлын тайлбар, төсөв, хугацаа.'],['Санал хүлээн авах','Гүйцэтгэгч үнэ, хугацааны санал илгээнэ.'],['Гүйцэтгэгч сонгох','Тендер хаагдсаны дараа саналуудыг харьцуулна.']];
  return <aside className="work-guide"><h2>{project?'Төсөл хэрхэн эхлэх вэ?':'Тендер хэрхэн явагдах вэ?'}</h2>{steps.map(([t,d],i)=><div className="work-guide-step" key={t}><span>{i+1}</span><div><h3>{t}</h3><p>{d}</p></div></div>)}{!project&&<p className="work-guide-note">Энгийн үнийн саналыг хугацаа дуусахыг хүлээлгүй сонгох боломжтой. Тендерийн санал хаагдах хүртэл захиалагчид харагдахгүй.</p>}</aside>;
 }
 
 export function Projects({user,orders=[]}){
- const [tab,setTab]=useState('selected');
+ const customer=user?.role==='customer';
+ const [plan,setPlan]=useState(null);
+ useEffect(()=>{if(!customer)return;let live=true;api('/customer-plan').then(r=>{if(!live)return;setPlan(r.plan);if(r.plan)setTab(t=>t==='selected'&&!selectedCount?'pending':t)}).catch(()=>{});return()=>{live=false}},[customer]);
  const own=orders.filter(o=>user?.role==='admin'||user?.role==='customer'&&o.owner_id===user.id||['org','free'].includes(user?.role)&&(o.selected_id===user.id||o.type==='direct'&&o.target_id===user.id));
- const selected=own.filter(o=>o.status==='selected'&&o.project_status!=='completed'),completed=own.filter(o=>o.status==='selected'&&o.project_status==='completed'),pending=own.filter(o=>o.type==='direct'&&o.status==='open');
+ const selected=own.filter(o=>o.status==='selected'&&o.project_status!=='completed'),completed=own.filter(o=>o.status==='selected'&&o.project_status==='completed');
+ // Customers also see their own RFQs and tenders (a published plan becomes an RFQ) while offers come in.
+ const pending=own.filter(o=>customer?o.status==='open'||o.type==='tender'&&o.status==='closed':o.type==='direct'&&o.status==='open');
+ const planPublished=!!plan&&own.some(o=>o.type==='rfq'&&o.title===plan.title);
+ // Once published, the plan is listed as its RFQ, so the draft card is only for unpublished plans.
+ const draft=customer&&plan&&!planPublished;
+ const [tab,setTab]=useState(()=>selected.length||!pending.length?'selected':'pending');
+ const selectedCount=selected.length;
  const rows=tab==='selected'?selected:tab==='completed'?completed:pending;
  return <section className="work-page">
-  <FlowHeader title={user?'Миний төслүүд':'Төслүүд'} description="Захиалсан болон гүйцэтгэгч сонгосон ажлуудаа нэг дороос удирдаарай.">{(!user||user.role==='customer')&&<><ButtonLink href="/planner" secondary>Төсөл төлөвлөх</ButtonLink><ButtonLink href="/providers">Гүйцэтгэгч олох →</ButtonLink></>}{user&&<ButtonLink href="/messages" secondary>Мессеж</ButtonLink>}</FlowHeader>
+  <FlowHeader title={user?'Миний төслүүд':'Төслүүд'} description="Захиалсан болон гүйцэтгэгч сонгосон ажлуудаа нэг дороос удирдаарай.">{(!user||user.role==='customer')&&<><ButtonLink href="/providers">Гүйцэтгэгч олох →</ButtonLink></>}{user&&<ButtonLink href="/messages" secondary>Мессеж</ButtonLink>}</FlowHeader>
   <div className="work-layout">
    <div className="work-main">
     {!user?<div className="work-welcome"><h2>Төслөө удирдах</h2><p>Өөрийн ажлын хүсэлт, сонгосон гүйцэтгэгч болон захиалгын мэдээллийг үзэхийн тулд нэвтэрнэ үү.</p><ButtonLink href="/login">Нэвтрэх</ButtonLink></div>:<>
-     <Tabs items={[['selected','Идэвхтэй төсөл',selected.length],['pending','Шууд хүсэлт',pending.length],['completed','Дууссан төсөл',completed.length]]} value={tab} onChange={setTab}/>
-     <WorkList key={tab} rows={rows} project canOpen={()=>true} empty={tab==='completed'?'Дууссан төсөл байхгүй.':tab==='selected'?'Идэвхтэй төсөл байхгүй.':'Хариу хүлээж буй шууд хүсэлт байхгүй.'}/>
+     <Tabs items={[['selected','Идэвхтэй төсөл',selected.length],['pending',customer?'Санал хүлээж буй':'Шууд хүсэлт',pending.length+(draft?1:0)],['completed','Дууссан төсөл',completed.length]]} value={tab} onChange={setTab}/>
+     {tab==='pending'&&draft&&<div className="work-list"><DraftPlan plan={plan}/></div>}
+     {!(tab==='pending'&&draft&&!rows.length)&&<WorkList key={tab} rows={rows} project canOpen={()=>true} empty={tab==='completed'?'Дууссан төсөл байхгүй.':tab==='selected'?'Идэвхтэй төсөл байхгүй.':(customer?'Санал хүлээж буй хүсэлт, тендер байхгүй.':'Хариу хүлээж буй шууд хүсэлт байхгүй.')}/>}
      {user.role==='customer'&&<Link href="/tenders?view=mine" className="work-secondary-link">Миний тендер, үнийн санал →</Link>}
     </>}
    </div>

@@ -15,6 +15,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .top{max-width:1920px;padding-inline:var(--page-margin)}
 .brand-mark,.brand-name,.landing-shell .brand-mark,.landing-shell .brand-name{color:var(--brand-primary)}
 .brand-tagline{color:var(--muted);border-color:var(--line)}
+.navbtn:hover{color:var(--brand-primary);background:var(--brand-light)}
+.navbtn.active{color:#fff;background:var(--brand-primary)}
 .site-header .main-nav .navbtn,.landing-shell .main-nav .navbtn{color:var(--muted)}
 .site-header .main-nav .navbtn.active,.site-header .main-nav .navbtn:hover{color:var(--brand-primary);background:var(--brand-light)}
 .landing-shell .main-nav .navbtn.active::after,.main-nav .navbtn.active::after{background:var(--brand-primary);box-shadow:none}
@@ -183,3 +185,11 @@ dialog{background:#fff;color:var(--ink);border-radius:24px;box-shadow:var(--shad
 .cinematic-showcase .immersive-hero .showcase-mouse::before{background:white}
 @media(max-width:767px){.cinematic-showcase .immersive-hero{height:auto;min-height:100svh}.immersive-stage{position:relative;height:auto;min-height:100svh}.cinematic-showcase .immersive-hero .landing-content{padding:calc(var(--actual-header-height,120px) + 32px) 16px 100px}.cinematic-showcase .immersive-hero .landing-copy{max-width:100%;opacity:1;transform:none}.cinematic-showcase .immersive-hero .landing-image{transform:none;background-position:62% center}.immersive-stage::before{background:linear-gradient(90deg,#14252ed9,#14252e55),linear-gradient(0deg,#14252e99,transparent 50%)}}
 @media(prefers-reduced-motion:reduce){.cinematic-showcase .immersive-hero{height:auto;min-height:100svh}.immersive-stage{position:relative}.cinematic-showcase .immersive-hero .landing-copy,.cinematic-showcase .immersive-hero .landing-image{transform:none;opacity:1}}
+/* Listing opened over the marketplace. Relative sizes: it follows screen width and text size. */
+.listing-dialog{width:min(100% - 2rem,64rem);max-width:none;max-height:calc(100dvh - 2rem);overflow:auto}
+.listing-dialog::backdrop{background:#202d3699}
+.listing-dialog .modal{position:relative;padding:clamp(1.25rem,3vw,2rem)}
+.listing-dialog .section-head{padding-right:3.5rem}
+.listing-dialog .close{position:absolute;top:clamp(1rem,2.6vw,1.75rem);right:clamp(1rem,2.6vw,1.75rem);display:grid;place-items:center;width:2.75rem;height:2.75rem;font-size:1.5rem;line-height:1;background:var(--brand-light);color:var(--brand-primary)}
+html:has(.listing-dialog[open]){overflow:hidden;scrollbar-gutter:stable}
+@media(prefers-reduced-motion:no-preference){.listing-dialog[open]{animation:m-up .25s ease-out}.listing-dialog[open]::backdrop{animation:m-fade .2s}}
