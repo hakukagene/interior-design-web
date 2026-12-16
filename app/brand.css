@@ -193,3 +193,12 @@ dialog{background:#fff;color:var(--ink);border-radius:24px;box-shadow:var(--shad
 .listing-dialog .close{position:absolute;top:clamp(1rem,2.6vw,1.75rem);right:clamp(1rem,2.6vw,1.75rem);display:grid;place-items:center;width:2.75rem;height:2.75rem;font-size:1.5rem;line-height:1;background:var(--brand-light);color:var(--brand-primary)}
 html:has(.listing-dialog[open]){overflow:hidden;scrollbar-gutter:stable}
 @media(prefers-reduced-motion:no-preference){.listing-dialog[open]{animation:m-up .25s ease-out}.listing-dialog[open]::backdrop{animation:m-fade .2s}}
+
+/* Portrait tablets need the full column for Mongolian headings and actions. */
+@media (min-width:768px) and (max-width:900px){
+ .cinematic-showcase .journey-chapter .chapter-grid{grid-template-columns:minmax(0,1fr)}
+ .cinematic-showcase .journey-chapter .chapter-copy{min-width:0;overflow-wrap:anywhere}
+ .cinematic-showcase .journey-chapter .chapter-art-frame{width:100%;min-width:0}
+ .cinematic-showcase .journey-chapter .btn{max-width:100%;white-space:normal}
+ .cinematic-showcase .story-chapter{overflow-x:clip}
+}
