@@ -1,4 +1,5 @@
 'use client';
+import {TenderAlerts} from './Tender';
 import {useEffect,useState,useCallback,useRef} from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
@@ -73,12 +74,14 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
    </header>
    <main className={(area==='marketplace'||area==='providers'&&!id)?'wrap content-wrap marketplace-wrap':area?'wrap content-wrap':'landing-main'}>
      {error&&<div className="error service-error" role="alert">{error} <button className="btn secondary small" onClick={reload}>Дахин оролдох</button></div>}
+     {area&&user&&<TenderAlerts key={user.id}/>}
      {screen}
      {switchable&&<DesignSwitch path={'/'+area} design={design}/>}
      {area&&<footer className="footer"><span>INTERIOR CONNECTION</span><span>Интерьер ба барилгын нэгдсэн платформ</span></footer>}
    </main>
  </div>
 }
+
 
 
 

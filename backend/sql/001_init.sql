@@ -122,3 +122,20 @@ INSERT INTO room_plans(id,user_id,data,updated_at)
  SELECT user_id,user_id,data,updated_at FROM customer_plans ON CONFLICT(id) DO NOTHING;
 
 ALTER TABLE quotes ADD COLUMN IF NOT EXISTS warranty_months integer CHECK(warranty_months BETWEEN 0 AND 1200);
+
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS tender_rules jsonb NOT NULL DEFAULT '{"requirements":"","price":50,"days":30,"warranty":20}';
+CREATE TABLE IF NOT EXISTS tender_files (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),order_id uuid NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+ name text NOT NULL,content bytea NOT NULL
+);
+CREATE INDEX IF NOT EXISTS tender_files_order ON tender_files(order_id);
+CREATE TABLE IF NOT EXISTS tender_questions (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),order_id uuid NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+ question text NOT NULL,answer text,asked_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS tender_questions_order ON tender_questions(order_id);
+CREATE TABLE IF NOT EXISTS tender_alerts (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),order_id uuid NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+ recipient_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,body text NOT NULL,created_at timestamptz DEFAULT now(),seen boolean DEFAULT false
+);
+CREATE INDEX IF NOT EXISTS tender_alerts_by_user ON tender_alerts(recipient_id,created_at DESC);

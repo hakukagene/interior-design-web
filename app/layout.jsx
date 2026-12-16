@@ -18,3 +18,5 @@ import './studio.css';
 import './planner.css';
 
 import './comparison.css';
+
+import './tender.css';
