@@ -68,4 +68,15 @@ jobs:
           const result=await fetch('http://localhost:4000/api/highlights').then(r=>r.json());
           const studio={id:result.organizations[0].id,name:'Studio'};
           assert.deepEqual(result,{organizations:[studio],projects:[{...studio,completed:1}],reviews:[{...studio,rating:'5',comment:'Public review'}]});
+          const send=(url,body,cookie='',method='POST')=>fetch('http://localhost:4000/api/'+url,{method,headers:{origin:process.env.WEB_ORIGIN,cookie,'Content-Type':'application/json'},body:JSON.stringify(body)});
+          const signup=async role=>(await send('auth/register',{name:role,email:role+'@test.invalid',role,password:'sample-test-only'})).headers.get('set-cookie').split(';')[0];
+          const seller=await signup('free'), buyer=await signup('customer');
+          const input={kind:'Бүтээгдэхүүн',title:'Chair',cat:2,loc:'UB',description:'Oak',stock:3,price:500,colors:'Blue',images:'https://example.org/one.jpg'};
+          const item=await (await send('listings',input,seller)).json();
+          assert.equal(item.details.stock,3);
+          const changed=await (await send('listings/'+item.id,{...input,price:400,original:500},seller,'PATCH')).json();
+          assert.equal(changed.history[0].price,500);
+          const request={type:'direct',listing_id:item.id,quantity:4,title:'Order',description:'Blue',budget:1600,loc:'UB'};
+          assert.equal((await send('orders',request,buyer)).status,400);
+          assert.ok((await send('orders',{...request,quantity:2},buyer)).ok);
           JS

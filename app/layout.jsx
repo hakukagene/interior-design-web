@@ -10,3 +10,5 @@ export const metadata = {title: 'INTERIOR CONNECTION', description: 'Интер�
 export default function RootLayout({children}) {
   return <html lang="mn"><body className={heading.variable+' '+body.variable}>{children}</body></html>;
 }
+
+import './shop.css';

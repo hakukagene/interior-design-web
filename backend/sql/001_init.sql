@@ -85,3 +85,10 @@ DO $$ BEGIN
  END IF;
 END $$;
 CREATE INDEX IF NOT EXISTS messages_unread_idx ON messages(recipient_id) WHERE read_at IS NULL;
+
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS details jsonb NOT NULL DEFAULT '{}';
+ALTER TABLE listings ADD COLUMN IF NOT EXISTS history jsonb NOT NULL DEFAULT '[]';
+CREATE TABLE IF NOT EXISTS market_banner (
+ singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
+ listing_id uuid REFERENCES listings(id) ON DELETE SET NULL
+);

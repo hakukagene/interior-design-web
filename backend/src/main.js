@@ -29,7 +29,29 @@ function maskOrder(o,u){if(providers.includes(u.role)&&o.selected_id!==u.id)retu
 // Bids stay sealed while a tender is open, and permanently if it was cancelled before its deadline.
 const sealed=o=>o.type==='tender'&&(o.status==='open'||o.status==='cancelled'&&new Date(o.cancelled_at)<new Date(o.deadline));
 async function peers(o,u){if(sealed(o))return [];if(u.id===o.owner_id){const r=await q('SELECT DISTINCT u.id,u.name FROM users u WHERE u.id=$1 OR u.id=$2 OR u.id IN (SELECT provider_id FROM quotes WHERE order_id=$3)',[o.target_id,o.selected_id,o.id]);return r.rows}if(providers.includes(u.role)&&(o.target_id===u.id||o.selected_id===u.id||await one('SELECT id FROM quotes WHERE order_id=$1 AND provider_id=$2',[o.id,u.id]))){return (await q('SELECT id,name FROM users WHERE id=$1',[o.owner_id])).rows}return []}
-function listingValues(b){if(!['Үйлчилгээ','Бүтээгдэхүүн','Түрээс'].includes(b.kind))fail(400,'Төрөл буруу');return [str(b.title,'Нэр'),num(b.cat,'Ангилал',0,5),b.kind,num(b.price,'Үнэ'),str(b.unit||'','Нэгж',50,0),str(b.loc,'Байршил'),str(b.description,'Тайлбар',4000)]}
+function listingDetails(b){
+ const details={};
+ const images=str(b.images??'','Зураг',4000,0).split(/\r?\n/).filter(Boolean);
+ if(images.length>6)fail(400,'Зургаас олон зураг оруулах боломжгүй');
+ details.images=images.map(v=>{
+  const url=optionalURL(v,'Зураг');
+  if(!url.startsWith('https://'))fail(400,'HTTPS зураг оруулна уу');
+  return url;
+ });
+ for(const k of ['colors','sizes','materials','delivery','duration','experience','warranty','deposit','availability']){
+  details[k]=str(b[k]??'',k,300,0);
+ }
+ if(b.stock!=null&&b.stock!==''&&b.kind==='Бүтээгдэхүүн')details.stock=num(b.stock,'Үлдэгдэл',0,1000000);
+ if(b.original)details.original=num(b.original,'Хямдралын өмнөх үнэ',num(b.price,'Үнэ')+1);
+ if(b.lat||b.lng){
+  for(const [k,max] of [['lat',90],['lng',180]]){
+   if(!String(b[k]??'').trim()||!(Math.abs(Number(b[k]))<=max))fail(400,'Координат буруу');
+   details[k]=Number(b[k]);
+  }
+ }
+ return JSON.stringify(details);
+}
+function listingValues(b){if(!['Үйлчилгээ','Бүтээгдэхүүн','Түрээс'].includes(b.kind))fail(400,'Төрөл буруу');return [str(b.title,'Нэр'),num(b.cat,'Ангилал',0,5),b.kind,num(b.price,'Үнэ'),str(b.unit||'','Нэгж',50,0),str(b.loc,'Байршил'),str(b.description,'Тайлбар',4000),listingDetails(b)]}
 class Api {
  async highlights(){
   // Publish aggregate counts and existing public reviews only. Orders stay private.
@@ -50,7 +72,13 @@ class Api {
  async logout(req,res){origin(req);const t=cookie(req);if(t)await q('DELETE FROM sessions WHERE token_hash=$1',[hashToken(t)]);res.clearCookie('ic_session',{httpOnly:true,sameSite:'lax',secure:cookieOptions.secure,path:'/'});return {ok:true}}
  async me(req){return publicUser(await user(req))}
  async profile(req){origin(req);const u=await user(req);const name=str(req.body?.name,'Нэр'),contact=str(req.body?.contact||'','Холбоо барих',200,0);return tx(async db=>{const updated=await one('UPDATE users SET name=$1,contact=$2 WHERE id=$3 RETURNING *',[name,contact,u.id],db);if(u.role==='org')await db.query('UPDATE organizations SET verified=verified AND name=$1,name=$1 WHERE owner_id=$2',[name,u.id]);return publicUser(updated)})}
- async listings(){return (await q(listingSQL+' WHERE l.active ORDER BY l.created_at DESC')).rows}
+ async banner(req){
+  origin(req);await user(req,['admin']);
+  const id=req.body?.id?uuid(req.body.id):null;
+  if(id&&!await one('SELECT id FROM listings WHERE active AND id=$1',[id]))fail(404,'Зар олдсонгүй');
+  return one('INSERT INTO market_banner(singleton,listing_id) VALUES(true,$1) ON CONFLICT(singleton) DO UPDATE SET listing_id=excluded.listing_id RETURNING listing_id',[id]);
+ }
+ async listings(){return (await q(listingSQL.replace('l.*,','l.*,(SELECT listing_id FROM market_banner)=l.id AS featured,')+' WHERE l.active ORDER BY l.created_at DESC')).rows}
  async listing(req){const l=await one(listingSQL+' WHERE l.active AND l.id=$1',[uuid(req.params.id)]);if(!l)fail(404,'Санал олдсонгүй');return l}
  async providerDirectory(){
   const rows=(await q(providerSQL+' ORDER BY u.name,u.id')).rows;
@@ -69,12 +97,13 @@ class Api {
   await q('INSERT INTO provider_profiles(user_id,bio,location,website,social,experience_years,availability,portfolio) VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb) ON CONFLICT(user_id) DO UPDATE SET bio=EXCLUDED.bio,location=EXCLUDED.location,website=EXCLUDED.website,social=EXCLUDED.social,experience_years=EXCLUDED.experience_years,availability=EXCLUDED.availability,portfolio=EXCLUDED.portfolio,updated_at=now()',[u.id,str(b.bio??'','Танилцуулга',4000,0),str(b.location??'','Байршил',200,0),optionalURL(b.website,'Вебсайт'),optionalURL(b.social,'Сошиал холбоос'),years,availability,JSON.stringify(portfolio)]);
   return providerDetail(u.id);
  }
- async addListing(req){origin(req);const u=await user(req,providers);return one('INSERT INTO listings(owner_id,title,cat,kind,price,unit,loc,description) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *',[u.id,...listingValues(req.body||{})])}
- async editListing(req){origin(req);const u=await user(req,providers);const l=await one('UPDATE listings SET title=$3,cat=$4,kind=$5,price=$6,unit=$7,loc=$8,description=$9 WHERE id=$1 AND owner_id=$2 AND active RETURNING *',[uuid(req.params.id),u.id,...listingValues(req.body||{})]);if(!l)fail(404,'Санал олдсонгүй');return l}
+ async addListing(req){origin(req);const u=await user(req,providers);return one('INSERT INTO listings(owner_id,title,cat,kind,price,unit,loc,description,details) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *',[u.id,...listingValues(req.body||{})])}
+ async editListing(req){origin(req);const u=await user(req,providers);const l=await one(`UPDATE listings SET title=$3,cat=$4,kind=$5,price=$6,unit=$7,loc=$8,description=$9,details=$10,history=CASE WHEN price<>$6 THEN jsonb_build_array(jsonb_build_object('price',price,'until',now())) || (history - 19) ELSE history END WHERE id=$1 AND owner_id=$2 AND active RETURNING *`,[uuid(req.params.id),u.id,...listingValues(req.body||{})]);if(!l)fail(404,'Санал олдсонгүй');return l}
  async removeListing(req){origin(req);const u=await user(req,providers);const r=await q('UPDATE listings SET active=false WHERE id=$1 AND owner_id=$2 AND active',[uuid(req.params.id),u.id]);if(!r.rowCount)fail(404,'Санал олдсонгүй');return {ok:true}}
  async opportunities(){await expire();return (await q("SELECT id,type,title,cat,budget,loc,description,deadline,status FROM orders WHERE type<>'direct' AND status='open' ORDER BY created_at DESC")).rows}
  async orders(req){const u=await user(req);await expire();const where=u.role==='admin'?'':u.role==='customer'?' WHERE o.owner_id=$1':" WHERE o.type<>'direct' OR o.target_id=$1";const quoted=new Set(providers.includes(u.role)?(await q('SELECT order_id FROM quotes WHERE provider_id=$1',[u.id])).rows.map(r=>r.order_id):[]);return (await q(orderSQL+where+' ORDER BY o.created_at DESC',u.role==='admin'?[]:[u.id])).rows.map(o=>({...maskOrder(o,u),quoted:quoted.has(o.id)}))}
- async newOrder(req){origin(req);const u=await user(req,['customer']),b=req.body||{};if(!['direct','rfq','tender'].includes(b.type))fail(400,'Төрөл буруу');let l=null,target=null,deadline=null;if(b.type==='direct'){if(b.listing_id){l=await one('SELECT * FROM listings WHERE id=$1 AND active',[uuid(b.listing_id)]);if(!l)fail(404,'Санал олдсонгүй');target=l.owner_id}else{const p=await one("SELECT id FROM users WHERE id=$1 AND role IN ('org','free')",[uuid(b.provider_id)]);if(!p)fail(404,'Гүйцэтгэгч олдсонгүй');target=p.id}}if(b.type==='tender'){if(typeof b.deadline!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(b.deadline))fail(400,'Хаах огноо буруу');deadline=new Date(b.deadline+'T23:59:59+08:00');if(!Number.isFinite(+deadline)||deadline<=new Date())fail(400,'Ирээдүйн огноо сонгоно уу')}return one('INSERT INTO orders(owner_id,target_id,listing_id,type,title,cat,budget,loc,description,deadline) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *',[u.id,target,l?.id||null,b.type,str(b.title,'Нэр'),l?.cat??num(b.cat,'Ангилал',0,5),num(b.budget,'Төсөв'),str(b.loc,'Байршил'),str(b.description,'Тайлбар',6000),deadline])}
+ async newOrder(req){origin(req);const u=await user(req,['customer']),b=req.body||{};if(!['direct','rfq','tender'].includes(b.type))fail(400,'Төрөл буруу');let l=null,target=null,deadline=null;if(b.type==='direct'){if(b.listing_id){l=await one('SELECT * FROM listings WHERE id=$1 AND active',[uuid(b.listing_id)]);if(!l)fail(404,'Санал олдсонгүй');if(l.details.stock!=null&&(!(Number(b.quantity)>0)||Number(b.quantity)>l.details.stock))fail(400,'Захиалгын хэмжээ үлдэгдэлтэй тохирохгүй');
+  target=l.owner_id}else{const p=await one("SELECT id FROM users WHERE id=$1 AND role IN ('org','free')",[uuid(b.provider_id)]);if(!p)fail(404,'Гүйцэтгэгч олдсонгүй');target=p.id}}if(b.type==='tender'){if(typeof b.deadline!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(b.deadline))fail(400,'Хаах огноо буруу');deadline=new Date(b.deadline+'T23:59:59+08:00');if(!Number.isFinite(+deadline)||deadline<=new Date())fail(400,'Ирээдүйн огноо сонгоно уу')}return one('INSERT INTO orders(owner_id,target_id,listing_id,type,title,cat,budget,loc,description,deadline) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *',[u.id,target,l?.id||null,b.type,str(b.title,'Нэр'),l?.cat??num(b.cat,'Ангилал',0,5),num(b.budget,'Төсөв'),str(b.loc,'Байршил'),str(b.description,'Тайлбар',6000),deadline])}
  async order(req){const u=await user(req);await expire();const o=await access(req.params.id,u);let sql='SELECT q.*,u.name AS provider,p.experience_years,COALESCE(org.verified,false) AS provider_verified FROM quotes q JOIN users u ON u.id=q.provider_id LEFT JOIN provider_profiles p ON p.user_id=u.id LEFT JOIN organizations org ON org.owner_id=u.id WHERE q.order_id=$1',args=[o.id];if(u.id===o.owner_id&&!sealed(o)){}else if(providers.includes(u.role)){sql+=' AND q.provider_id=$2';args.push(u.id)}else{sql+=' AND false'}const quotes=(await q(sql,args)).rows;return {...maskOrder(o,u),quotes,peers:await peers(o,u)}}
  async quote(req){origin(req);const u=await user(req,providers),b=req.body||{};await expire();return tx(async db=>{const o=await access(req.params.id,u,db,true);if(o.status!=='open'||o.deadline&&new Date(o.deadline)<=new Date())fail(409,'Хүсэлт хаагдсан');const r=await one('INSERT INTO quotes(order_id,provider_id,price,days,description) VALUES($1,$2,$3,$4,$5) ON CONFLICT(order_id,provider_id) DO NOTHING RETURNING *',[o.id,u.id,num(b.price,'Үнэ',1),num(b.days,'Хугацаа',1,3650),str(b.description,'Тайлбар',4000)],db);if(!r)fail(409,'Өмнө нь санал илгээсэн');return r})}
  async editQuote(req){origin(req);const u=await user(req,providers),b=req.body||{};await expire();return tx(async db=>{const o=await access(req.params.id,u,db,true);if(o.status!=='open'||o.deadline&&new Date(o.deadline)<=new Date())fail(409,'Хүсэлт хаагдсан тул саналаа засах боломжгүй');const r=await one('UPDATE quotes SET price=$3,days=$4,description=$5,version=version+1 WHERE order_id=$1 AND provider_id=$2 RETURNING *',[o.id,u.id,num(b.price,'Үнэ',1),num(b.days,'Хугацаа',1,3650),str(b.description,'Тайлбар',4000)],db);if(!r)fail(404,'Илгээсэн санал олдсонгүй');return r})}
@@ -93,7 +122,7 @@ Object.assign(Api.prototype,require('./lifecycle').createLifecycle({q,one,tx,use
 Controller('api')(Api);
 const routes=[
  [Get,'health','health'],[Get,'highlights','highlights'],[Post,'auth/register','register',true],[Post,'auth/login','login',true],[Post,'auth/logout','logout',true],[Get,'auth/me','me'],[Patch,'profile','profile'],
- [Get,'listings','listings'],[Get,'listings/:id','listing'],[Get,'providers','providerDirectory'],[Patch,'provider-profile','saveProvider'],[Get,'providers/:id','provider'],[Post,'listings','addListing'],[Patch,'listings/:id','editListing'],[Delete,'listings/:id','removeListing'],[Get,'opportunities','opportunities'],
+ [Patch,'admin/banner','banner'],[Get,'listings','listings'],[Get,'listings/:id','listing'],[Get,'providers','providerDirectory'],[Patch,'provider-profile','saveProvider'],[Get,'providers/:id','provider'],[Post,'listings','addListing'],[Patch,'listings/:id','editListing'],[Delete,'listings/:id','removeListing'],[Get,'opportunities','opportunities'],
  [Get,'customer-plan','getPlan'],[Patch,'customer-plan','savePlan'],[Post,'customer-plan/publish','publishPlan'],[Get,'projects/:id','getProject'],[Patch,'projects/:id','changeProject'],[Get,'providers/:id/reviews','publicReviews'],[Get,'orders','orders'],[Post,'orders','newOrder'],[Get,'orders/:id','order'],[Post,'orders/:id/quotes','quote'],[Patch,'orders/:id/quotes','editQuote'],[Post,'orders/:id/cancel','cancelOrder'],[Post,'orders/:id/decline','declineOrder'],[Post,'orders/:id/accept','accept'],[Get,'orders/:id/messages','chat'],[Post,'orders/:id/messages','send'],[Get,'conversations','conversations'],[Get,'admin/users','adminUsers'],[Patch,'admin/organizations/:id','verifyOrganization']
 ];
 for(const [verb,path,name,response] of routes){const d=Object.getOwnPropertyDescriptor(Api.prototype,name);verb(path)(Api.prototype,name,d);Req()(Api.prototype,name,0);if(response){Res({passthrough:true})(Api.prototype,name,1);HttpCode(200)(Api.prototype,name,d)}}

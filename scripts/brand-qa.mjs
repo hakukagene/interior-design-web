@@ -41,6 +41,23 @@ try {
    const response=await page.goto('http://localhost:3000'+route);
    if(!response?.ok()) failures.push(route+' HTTP '+response?.status());
   }
+  const product={id:'sample',title:'Test chair',kind:'Бүтээгдэхүүн',cat:2,price:50000,provider:'Studio',loc:'UB',details:{stock:4,colors:'Цагаан,Хөх',original:60000,images:['/journey/hero.webp','/journey/home.webp']}};
+  await page.route('**/api/listings',route=>route.fulfill({json:[product]}));
+  await page.route('**/api/listings/sample',route=>route.fulfill({json:product}));
+  await page.goto('http://localhost:3000/marketplace?item=sample');
+  await page.locator('.shop-gallery button[aria-label="Зураг 2"]').click();
+  await page.locator('.shop-gallery>button').click();
+  await page.locator('.shop-options select').selectOption('Хөх');
+  await page.locator('.shop-options summary').click();
+  await page.locator('.shop-options svg').waitFor();
+  await page.getByText('♡ Хадгалах',{exact:true}).click();
+  await page.getByText('Сагсанд нэмэх',{exact:true}).click();
+  await page.getByText('Сагс үзэх →',{exact:true}).click();
+  await page.locator('.shop-row input').fill('2');
+  await page.locator('.shop-row a').click();
+  await page.locator('input[name="quantity"]').waitFor();
+  assert.equal(await page.locator('input[name="budget"]').inputValue(),'100000');
+  assert.match(await page.locator('textarea[name="description"]').inputValue(),/Хөх/);
   await page.close();
  }
 } finally {await browser.close()}
