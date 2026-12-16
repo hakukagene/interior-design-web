@@ -69,9 +69,28 @@ try {
   await page.locator('.provider-work .actions a').click();
   await page.locator('textarea[name="description"]').waitFor();
   assert.match(await page.locator('textarea[name="description"]').inputValue(),/Kitchen/);
+  await page.route('**/api/auth/me',route=>route.fulfill({json:{id:'buyer',name:'QA',role:'customer'}}));
+  await page.route('**/api/customer-plan',route=>route.fulfill({json:{plan:null,plans:[]}}));
+  await page.goto('http://localhost:3000/planner');
+  const form=page.locator('.room-budget');
+  await form.getByLabel('Төслийн нэр').fill('QA project');
+  await form.getByLabel('Байршил').fill('UB');
+  await form.getByLabel('Талбай (м²)').fill('12.5');
+  await form.getByLabel('Зах зээлийн үнэ').first().selectOption('sample');
+  await form.getByLabel('Нэгж үнэ (₮)').nth(1).fill('1000');
+  assert.equal((await form.locator('[data-budget]').innerText()).replace(/[^0-9]/g,''),'68750');
+  const download=page.waitForEvent('download');
+  await form.getByText('Excel',{exact:true}).click();
+  assert.equal((await download).suggestedFilename(),'budget.xlsx');
+  await form.getByText('＋ Өрөө нэмэх').click();
+  assert.equal(await form.getByLabel('Өрөөний нэр').count(),2);
+  await page.emulateMedia({media:'print'});
+  await form.locator('.budget-print').waitFor();
+  await page.pdf({path:'qa-screenshots/budget-'+viewport.width+'.pdf',format:'A4'});
   await page.close();
  }
 } finally {await browser.close()}
 assert.deepEqual(failures,[]);
 console.log('Browser smoke checks passed');
+
 

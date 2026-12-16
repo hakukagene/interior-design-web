@@ -110,3 +110,13 @@ CREATE OR REPLACE VIEW provider_replies AS
    WHERE m.order_id=incoming.order_id AND m.sender_id=incoming.recipient_id
    AND m.recipient_id=incoming.sender_id AND m.created_at>incoming.sent) reply ON true
  GROUP BY incoming.recipient_id;
+
+CREATE TABLE IF NOT EXISTS room_plans (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ data jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS room_plans_by_owner ON room_plans(user_id,updated_at DESC);
+-- A stable key makes the import safe on every restart.
+INSERT INTO room_plans(id,user_id,data,updated_at)
+ SELECT user_id,user_id,data,updated_at FROM customer_plans ON CONFLICT(id) DO NOTHING;

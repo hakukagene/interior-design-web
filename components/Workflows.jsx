@@ -66,7 +66,7 @@ export function Projects({user,orders=[]}){
  const selected=own.filter(o=>o.status==='selected'&&o.project_status!=='completed'),completed=own.filter(o=>o.status==='selected'&&o.project_status==='completed');
  // Customers also see their own RFQs and tenders (a published plan becomes an RFQ) while offers come in.
  const pending=own.filter(o=>customer?o.status==='open'||o.type==='tender'&&o.status==='closed':o.type==='direct'&&o.status==='open');
- const planPublished=!!plan&&own.some(o=>o.type==='rfq'&&o.title===plan.title);
+ const planPublished=!!plan&&own.some(o=>['rfq','tender'].includes(o.type)&&o.title===plan.title);
  // Once published, the plan is listed as its RFQ, so the draft card is only for unpublished plans.
  const draft=customer&&plan&&!planPublished;
  const [tab,setTab]=useState(()=>selected.length||!pending.length?'selected':'pending');
@@ -112,3 +112,4 @@ export function Tenders({items=[],orders=[],user,initialView}){
   </div>
  </section>;
 }
+

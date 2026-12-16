@@ -14,3 +14,5 @@ export default function RootLayout({children}) {
 import './shop.css';
 
 import './studio.css';
+
+import './planner.css';

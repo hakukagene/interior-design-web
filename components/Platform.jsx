@@ -37,7 +37,7 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
  if(!area)screen=<Home user={user} items={items} loading={!listingsReady} loadError={listingsError}/>;
  else if(!ready)screen=<p className="loading">Уншиж байна…</p>;
  else if(area==='inspiration')screen=<Inspiration/>;
- else if(area==='planner')screen=requireRole(['customer'],<Planner/>);
+ else if(area==='planner')screen=requireRole(['customer'],<Planner items={items}/>);
  else if(area==='compare')screen=<Compare key={(query.mode||'providers')+(query.ids||'')} initialMode={query.mode==='listings'?'listings':'providers'} initialIds={(query.ids||'').split(',').filter(Boolean).slice(0,4)} items={items}/>;
  else if(area==='marketplace'&&design)screen=<MarketDesigns design={design} query={query} items={items} loading={!listingsReady} loadError={listingsError}/>;
  else if(area==='marketplace')screen=<Marketplace key={JSON.stringify({...query,item:undefined})} query={query} items={items} loading={!listingsReady} loadError={listingsError}/>;
@@ -79,4 +79,5 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
    </main>
  </div>
 }
+
 

@@ -1,0 +1,30 @@
+.room-budget{color:#123456;overflow-wrap:anywhere}
+.room-budget fieldset{padding:0;margin:0;min-width:0;border:none}
+.budget-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,32%);gap:24px;align-items:start}
+.budget-box{background:white;border:1px solid #dce6ef;border-radius:20px;padding:clamp(14px,2vw,28px);margin:18px 0;min-width:0}
+aside.budget-box{position:sticky;top:calc(var(--actual-header-height,90px) + 12px);max-height:calc(100dvh - var(--actual-header-height,90px) - 32px);overflow:auto}
+.budget-box p{font-size:14px;color:#516983;margin-block:12px}
+.budget-box [data-budget]{font-size:clamp(23px,2.1vw,36px);margin:0;letter-spacing:-.04em}
+.budget-row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-block:14px}
+.room-budget label,.room-budget select,.room-budget input{min-width:0;max-width:100%}
+.room-budget label{display:grid;gap:6px;font-size:14px;margin-block:8px}
+.room-budget button:not(.btn){padding:10px 13px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;border:1px solid #ccdfef;background:#f3f8fe;color:#17528c;border-radius:12px}
+.room-budget button:not(.btn):hover{background:#dfedfc}
+.expense{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;border-top:1px solid #dde5eb;padding-top:12px;margin-top:12px}
+.expense .budget-row{grid-column:1/-1;margin:0}
+.room-budget input:read-only{background:#eef5fb}
+.budget-bar{height:16px;background:#edf2f6;border-radius:10px;overflow:hidden;display:flex;margin-block:18px}
+.budget-bar span:first-child{background:#18538b}
+.budget-bar span:nth-child(2){background:#43a39e}
+.budget-bar span:last-child{background:#e3a147}
+.budget-status{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);padding:12px 20px;border-radius:16px;background:#133658;color:white;z-index:20;pointer-events:none}
+.budget-print{display:none}
+@media(max-width:1150px){.expense{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.budget-layout{grid-template-columns:minmax(0,1fr)}aside.budget-box{position:static;max-height:none}}
+@media print{
+ body:has(.budget-print) :is(header,footer,nav,.room-budget form,.budget-status,.service-error){display:none!important}
+ .budget-print{display:table;width:100%;border-collapse:collapse;table-layout:fixed;font-size:10pt;color:black}
+ .budget-print td{padding:6px;border:1px solid #ccd4dd;overflow-wrap:anywhere}
+ .budget-print tr{break-inside:avoid}
+ .budget-print tr:nth-child(-n+2){font-weight:bold}
+}

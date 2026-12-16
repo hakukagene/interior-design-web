@@ -91,4 +91,17 @@ jobs:
           assert.equal((await saveProfile({...profile,studio:{dates:['2030-02-30']}})).status,400);
           assert.equal((await saveProfile({...profile,studio:{logo:'http://example.org/logo'}})).status,400);
           assert.equal((await send('admin/organizations/'+saved.id,{name:saved.name,verified:true},seller,'PATCH')).status,403);
+          const budget={title:'Rooms',space:'Office',location:'UB',reserve:10,rooms:[{name:'Hall',area:12.5,lines:[{auto:true,cat:3,rate:1000,kind:'material'},{unit:'hour',quantity:2,cat:1,rate:500,kind:'labor'}]}]};
+          const plan=await (await send('customer-plan',budget,buyer,'PATCH')).json();
+          assert.equal(plan.plan.total,14850);
+          const second=await (await send('customer-plan',{...budget,title:'Office'},buyer,'PATCH')).json();
+          assert.notEqual(second.plan.id,plan.plan.id);
+          const publish=(type,deadline)=>send('customer-plan/publish',{plan:plan.plan,cat:3,type,deadline},buyer);
+          assert.equal((await publish('tender','2020-01-01')).status,400);
+          const tender=await (await publish('tender','2099-01-01')).json();
+          assert.equal(tender.type,'tender');
+          assert.equal(tender.budget,14850);
+          assert.equal((await (await publish('rfq')).json()).type,'rfq');
+          const all=await (await fetch('http://localhost:4000/api/customer-plan',{headers:{cookie:buyer}})).json();
+          assert.equal(all.plans.length,2);
           JS
