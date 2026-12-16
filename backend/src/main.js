@@ -146,14 +146,15 @@ const routes=[
  [Get,'tender-alerts','tenderAlerts'],[Post,'tender-alerts/:id/read','readTenderAlert'],
  [Get,'health','health'],[Get,'highlights','highlights'],[Post,'auth/register','register',true],[Post,'auth/login','login',true],[Post,'auth/logout','logout',true],[Get,'auth/me','me'],[Patch,'profile','profile'],
  [Patch,'admin/banner','banner'],[Get,'listings','listings'],[Get,'listings/:id','listing'],[Get,'providers','providerDirectory'],[Patch,'provider-profile','saveProvider'],[Get,'providers/:id','provider'],[Post,'listings','addListing'],[Patch,'listings/:id','editListing'],[Delete,'listings/:id','removeListing'],[Get,'opportunities','opportunities'],
- [Get,'customer-plan','getPlan'],[Patch,'customer-plan','savePlan'],[Post,'customer-plan/publish','publishPlan'],[Get,'projects/:id','getProject'],[Patch,'projects/:id','changeProject'],[Get,'providers/:id/reviews','publicReviews'],[Get,'orders','orders'],[Post,'orders','newOrder'],[Get,'orders/:id','order'],[Post,'orders/:id/quotes','quote'],[Patch,'orders/:id/quotes','editQuote'],[Post,'orders/:id/cancel','cancelOrder'],[Post,'orders/:id/decline','declineOrder'],[Post,'orders/:id/accept','accept'],[Get,'orders/:id/messages','chat'],[Post,'orders/:id/messages','send'],[Get,'conversations','conversations'],[Get,'admin/users','adminUsers'],[Patch,'admin/organizations/:id','verifyOrganization']
+ [Get,'customer-plan','getPlan'],[Patch,'customer-plan','savePlan'],[Post,'customer-plan/publish','publishPlan'],[Get,'projects/:id/photos/:photo','projectPhoto'],[Get,'projects/:id','getProject'],[Patch,'projects/:id','changeProject'],[Get,'providers/:id/reviews','publicReviews'],[Get,'orders','orders'],[Post,'orders','newOrder'],[Get,'orders/:id','order'],[Post,'orders/:id/quotes','quote'],[Patch,'orders/:id/quotes','editQuote'],[Post,'orders/:id/cancel','cancelOrder'],[Post,'orders/:id/decline','declineOrder'],[Post,'orders/:id/accept','accept'],[Get,'orders/:id/messages','chat'],[Post,'orders/:id/messages','send'],[Get,'conversations','conversations'],[Get,'admin/users','adminUsers'],[Patch,'admin/organizations/:id','verifyOrganization']
 ];
 for(const [verb,path,name,response] of routes){const d=Object.getOwnPropertyDescriptor(Api.prototype,name);verb(path)(Api.prototype,name,d);Req()(Api.prototype,name,0);if(response){Res({passthrough:true})(Api.prototype,name,1);HttpCode(200)(Api.prototype,name,d)}}
 class AppModule{} Module({controllers:[Api]})(AppModule);
 async function main(){if(!webOrigins().length)throw Error('WEB_ORIGIN is required');await init();const app=await NestFactory.create(AppModule);
  const uploads=require('express').json({limit:'9mb'});
- app.use((req,res,next)=>req.method==='POST'&&req.path==='/api/orders'?uploads(req,res,next):next());app.use((_req,res,next)=>{res.setHeader('Cache-Control','no-store');next()});app.enableShutdownHooks();await app.listen(Number(process.env.PORT||4000),'0.0.0.0')}
+ app.use((req,res,next)=>(req.method==='POST'&&req.path==='/api/orders'||req.method==='PATCH'&&/^\/api\/projects\/[a-f0-9-]+$/i.test(req.path))?uploads(req,res,next):next());app.use((_req,res,next)=>{res.setHeader('Cache-Control','no-store');next()});app.enableShutdownHooks();await app.listen(Number(process.env.PORT||4000),'0.0.0.0')}
 main().catch(e=>{console.error(e);process.exit(1)});
+
 
 
 

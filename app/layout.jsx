@@ -20,3 +20,5 @@ import './planner.css';
 import './comparison.css';
 
 import './tender.css';
+
+import './operations.css';
