@@ -27,3 +27,45 @@ jobs:
           path: |
             qa-screenshots/
             /tmp/interior.log
+
+  landing-api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci_only
+          POSTGRES_DB: landing_test
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:ci_only@localhost:5432/landing_test
+      WEB_ORIGIN: http://localhost:3000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: |
+          node backend/src/main.js &
+          curl --retry 12 --retry-connrefused --retry-delay 1 -fsS http://localhost:4000/api/health
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO users(email,password_hash,name,role) VALUES
+            ('customer@example.invalid','unused','Private','customer'),
+            ('studio@example.invalid','unused','Studio','org'),
+            ('other@example.invalid','unused','Unverified','org');
+          INSERT INTO organizations(owner_id,name,verified) SELECT id,name,name='Studio' FROM users WHERE role='org';
+          INSERT INTO orders(owner_id,target_id,selected_id,type,title,cat,budget,loc,description,status)
+            SELECT c.id,p.id,p.id,'direct',stage,0,100,'Private','Private','selected'
+            FROM users c CROSS JOIN users p CROSS JOIN unnest(ARRAY['completed','planning']) AS stage
+            WHERE c.role='customer' AND p.name='Studio';
+          INSERT INTO project_workspaces(order_id,data)
+            SELECT id,jsonb_build_object('status',title,'review',jsonb_build_object('rating',5,'comment','Public review')) FROM orders;
+          SQL
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          const result=await fetch('http://localhost:4000/api/highlights').then(r=>r.json());
+          const studio={id:result.organizations[0].id,name:'Studio'};
+          assert.deepEqual(result,{organizations:[studio],projects:[{...studio,completed:1}],reviews:[{...studio,rating:'5',comment:'Public review'}]});
+          JS
