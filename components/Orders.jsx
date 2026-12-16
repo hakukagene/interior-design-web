@@ -8,11 +8,12 @@ import {api,money,types,categories} from '../lib/api';
 import {clearDraft,readDraft,saveDraft,withNext} from '../lib/session';
 import {Heading,ButtonLink,Field,CategoryField,AsyncForm,OrderList,Empty} from './UI';
 export function Orders({items,user,type}){return <><Heading title={type?types[type]:'Миний захиалгууд'} action={user.role==='customer'&&<div className="actions"><ButtonLink href="/marketplace" secondary>Шууд захиалга</ButtonLink><ButtonLink href="/rfq/new">RFQ</ButtonLink><ButtonLink href="/tenders/new" secondary>Тендер</ButtonLink></div>}/><OrderList items={type?items.filter(o=>o.type===type):items}/></>}
-export function NewOrder({type,listing,provider,user,path}){
+export function NewOrder({preset={},type,listing,provider,user,path}){
  const router=useRouter();
  const [draft]=useState(()=>readDraft(path)||{});
  const unit=(listing?.unit||'').replace(/^[\s/]+/,'');
- const [quantity,setQuantity]=useState(draft.quantity||''),[budget,setBudget]=useState(draft.budget||'');
+ const count=Number(preset.qty)>0&&Number(preset.qty)<=1000000?Number(preset.qty):'';
+ const [quantity,setQuantity]=useState(draft.quantity||count),[budget,setBudget]=useState(draft.budget??(count&&listing?.price?Math.round(count*listing.price):''));
  const changeQuantity=v=>{setQuantity(v);if(listing?.price)setBudget(Number(v)>0?String(Math.round(Number(v)*listing.price)):'')};
  const heading=type==='tender'?'Шинэ тендер зарлах':type==='rfq'?'Үнийн санал авах':'Ажлын хүсэлт илгээх';
  const submitLabel=!user?'Үргэлжлүүлэх':type==='tender'?'Тендер нийтлэх':type==='rfq'?'Үнийн саналын хүсэлт нийтлэх':'Хүсэлт илгээх';
@@ -21,16 +22,16 @@ export function NewOrder({type,listing,provider,user,path}){
   const {quantity:amount,...values}=v;
   // The provider needs the amount the budget was calculated from.
   if(amount)values.description+='\n\nТоо хэмжээ: '+amount+(unit?' '+unit:'')+(listing.price?' (нэгж үнэ '+money(listing.price)+')':'');
-  const order=await api('/orders',{method:'POST',body:{...values,type,listing_id:listing?.id,provider_id:provider?.id}});
+  const order=await api('/orders',{method:'POST',body:{...values,quantity:amount,type,listing_id:listing?.id,provider_id:provider?.id}});
   clearDraft();router.push('/orders/'+order.id);
  };
  return <section className="work-form-page"><Link className="link provider-back" href={type==='direct'?'/providers':'/tenders'}>← Буцах</Link><Heading title={heading} sub={provider?'Гүйцэтгэгч: '+provider.name:listing?listing.title:'Ажлынхаа үндсэн мэдээллийг бөглөнө үү.'}/>
  {!user?<p className="work-guide-note">Эхлээд мэдээллээ бөглөөрэй. Илгээхийн өмнө бүртгүүлэх бөгөөд бөглөсөн зүйл тань хадгалагдана.</p>:draft.title?<p className="work-guide-note" role="status">Таны бөглөсөн мэдээлэл хадгалагдсан байна. Шалгаад илгээнэ үү.</p>:null}
  <div className="panel work-form-panel"><AsyncForm label={submitLabel} onSave={save}>
   <h3>Ажлын мэдээлэл</h3><Field name="title" label="Ажлын нэр" defaultValue={draft.title??listing?.title}/><CategoryField defaultValue={draft.cat??listing?.cat}/>
-  <Field name="description" label="Ямар ажил хийлгэх вэ?" type="textarea" max={5800} defaultValue={draft.description}/>
+  <Field name="description" label="Ямар ажил хийлгэх вэ?" type="textarea" max={5800} defaultValue={draft.description??preset.options}/>
   <h3 className="work-form-section">Төсөв ба байршил</h3>
-  {listing&&<><label>Тоо хэмжээ{unit?' ('+unit+')':''}<input name="quantity" type="number" required min="0.01" max="1000000" step="any" value={quantity} onChange={e=>changeQuantity(e.target.value)}/></label>{listing.price>0&&<p className="muted">Нэгж үнэ: {money(listing.price)}{unit?' / '+unit:''}. Төсвийг тоо хэмжээгээр тооцно, та өөрчилж болно.</p>}</>}
+  {listing&&<><label>Тоо хэмжээ{unit?' ('+unit+')':''}<input name="quantity" type="number" required min="0.01" max={listing.details?.stock??1000000} step="any" value={quantity} onChange={e=>changeQuantity(e.target.value)}/></label>{listing.price>0&&<p className="muted">Нэгж үнэ: {money(listing.price)}{unit?' / '+unit:''}. Төсвийг тоо хэмжээгээр тооцно, та өөрчилж болно.</p>}</>}
   <div className="form-grid"><label>Төсөв (₮)<input name="budget" type="number" required min="0" max="2000000000" value={budget} onChange={e=>setBudget(e.target.value)}/></label><Field name="loc" label="Байршил" defaultValue={draft.loc??(listing?.loc||provider?.location)}/></div>
   {type==='tender'&&<><Field name="deadline" label="Санал хүлээн авах эцсийн өдөр" type="date" defaultValue={draft.deadline}/><p className="muted">Тендер хаагдсаны дараа ирсэн саналуудыг харьцуулж гүйцэтгэгч сонгоно.</p></>}
   {type==='rfq'&&<p className="muted">Санал ирмэгц харьцуулж гүйцэтгэгч сонгож болно.</p>}

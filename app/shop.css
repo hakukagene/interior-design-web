@@ -1,0 +1,27 @@
+.shop-tabs,.shop-row,.shop-gallery>div{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.shop-tabs{margin:0 0 18px}
+.shop-tabs button,.shop-row button{color:#244c74;background:#fff;border:1px solid #ccddeb;border-radius:20px;font:inherit;font-size:14px;font-weight:600;padding:10px 14px;cursor:pointer}
+.shop-tabs button:is(:hover,[aria-pressed=true]){background:#153f69;color:#fff}
+.shop-box{padding:18px;margin-bottom:20px;border-radius:18px;background:#f4f8fd;overflow-wrap:anywhere}
+.shop-row{padding:16px 0;margin:12px 0;border-block:1px solid #d2dfeb}
+.shop-row div{flex:1 1 180px}
+.shop-row input{width:86px}
+.shop-row a{color:#105ba6}
+.shop-options{display:grid;gap:14px;margin:18px 0;overflow-wrap:anywhere}
+.shop-options summary{cursor:pointer;color:#195fa7;font-weight:600}
+.shop-options svg{display:block;margin-top:12px}
+.shop-options .actions{flex-wrap:wrap}
+.shop-gallery{min-width:0}
+.shop-gallery button{padding:0;background:#edf3fa;cursor:pointer;overflow:hidden;border:0;border-radius:15px}
+.shop-gallery>button{width:100%;cursor:zoom-in;display:block}
+.shop-gallery>button img,.card .art img.shop-cover{display:block;width:100%;height:100%;object-fit:cover}
+.shop-gallery>button img{aspect-ratio:4/3;object-fit:contain}
+.shop-gallery>button[aria-pressed=true]{cursor:zoom-out;overflow:auto;aspect-ratio:4/3}
+.shop-gallery>button[aria-pressed=true] img{width:200%;height:auto;max-width:none}
+.shop-gallery>div{margin-top:12px}
+.shop-gallery>div button[aria-pressed=true]{outline:3px solid #2973bb}
+.shop-gallery>div button img{width:56px;height:56px;display:block;object-fit:cover}
+.shop-map{position:relative;aspect-ratio:8/5;overflow:hidden;isolation:isolate;background:#d2dfeb;margin-block:14px;border-radius:12px}
+.shop-map img{position:absolute;width:50%;height:80%}
+.shop-map button{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:24px;height:24px;background:#1166be;border:3px solid white;cursor:pointer;box-shadow:0 2px 6px #081d4244}
+.shop-map a{position:absolute;right:0;bottom:0;background:white;color:#153f69;font-size:12px}
