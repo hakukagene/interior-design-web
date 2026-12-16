@@ -90,7 +90,7 @@ export function TenderAlerts(){
  },[]);
  if(!alerts.length)return null;
  return <details className="td-alert"><summary>Тендерийн мэдэгдэл ({alerts.length})</summary>
- {alerts.map(a=><div key={a.id}><Link href={'/orders/'+a.order_id}>{a.title} · {a.body}</Link>
- <button onClick={async()=>{try{await api('/tender-alerts/'+a.id+'/read',{method:'POST'});set(prev=>prev.filter(x=>x.id!==a.id))}catch(e){fail(e.message)}}}>Уншсан</button></div>)}
+ {alerts.map(a=><div key={a.id||a.order_id}><Link href={'/orders/'+a.order_id}>{a.title} · {a.body}</Link>
+ {a.id&&<button onClick={async()=>{try{await api('/tender-alerts/'+a.id+'/read',{method:'POST'});set(prev=>prev.filter(x=>x.id!==a.id))}catch(e){fail(e.message)}}}>Уншсан</button>}</div>)}
  {error&&<p role="alert">{error}</p>}</details>
 }
