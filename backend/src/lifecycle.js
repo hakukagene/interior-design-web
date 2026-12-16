@@ -6,12 +6,39 @@ function createLifecycle({q,one,tx,user,origin,fail,str,num,uuid}){
  const date=v=>{if(typeof v!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(v))fail(400,'Огноо буруу');const d=new Date(v+'T00:00:00Z');if(!Number.isFinite(+d)||d.toISOString().slice(0,10)!==v)fail(400,'Огноо буруу');return v};
  const url=v=>{const s=text(v,'Холбоос',500);if(!s)return '';try{const u=new URL(s);if(!['http:','https:'].includes(u.protocol)||u.username||u.password)throw Error();return u.href}catch{fail(400,'HTTP(S) холбоос оруулна уу')}};
  function normalizePlan(b){
-  if(!Array.isArray(b.lines)||!b.lines.length||b.lines.length>6)fail(400,'Үйлчилгээ 1–6 сонгоно уу');
-  const lines=b.lines.map(x=>({cat:num(x.cat,'Ангилал',0,5),quantity:num(x.quantity,'Тоо хэмжээ',1,100000),rate:num(x.rate,'Нэгж үнэ',0,2000000000),unit:str(x.unit,'Нэгж',30)}));
-  if(new Set(lines.map(l=>l.cat)).size!==lines.length)fail(400,'Ангилал давхардсан');
-  const total=lines.reduce((s,l)=>s+l.quantity*l.rate,0);
+  const amount=v=>{
+   const n=Number(v);
+   if(!Number.isFinite(n)||n<=0||n>100000||Math.abs(n*100-Math.round(n*100))>1e-6)fail(400,'Талбай, тоо хэмжээ 0.01–100000 байна');
+   return n;
+  };
+  const rooms=b.rooms??[{name:'Нийт талбай',area:b.area,lines:b.lines}];
+  if(!Array.isArray(rooms)||!rooms.length||rooms.length>30)fail(400,'1–30 өрөө оруулна уу');
+  const normalized=rooms.map(room=>{
+   const area=amount(room?.area);
+   if(!Array.isArray(room.lines)||!room.lines.length||room.lines.length>60)fail(400,'Өрөө бүрд 1–60 зардал оруулна уу');
+   const lines=room.lines.map(x=>{
+    if(!x)fail(400,'Зардлын мөр буруу');
+    const auto=x.auto===true;
+    return {cat:num(x.cat,'Ангилал',0,5),name:text(x.name,'Зардал',200),kind:x.kind==='labor'?'labor':'material',
+     auto,quantity:auto?area:amount(x.quantity),unit:auto?'м²':str(x.unit,'Нэгж',50),rate:num(x.rate,'Үнэ'),
+     listing:x.listing?uuid(x.listing):''};
+   });
+   return {name:str(room.name,'Өрөө',80),area,lines};
+  });
+  const lines=normalized.flatMap(r=>r.lines);
+  if(lines.length>100)fail(400,'Нийт 100 хүртэл зардал оруулна уу');
+  const area=normalized.reduce((s,r)=>s+Math.round(r.area*100),0)/100;
+  const subtotal=lines.reduce((s,l)=>s+Math.round(Math.round(l.quantity*100)*l.rate/100),0);
+  const reserve=num(b.reserve??0,'Нөөц хувь',0,100);
+  const total=subtotal+Math.round(subtotal*reserve/100);
   if(total>2000000000)fail(400,'Төсөв 2 тэрбум төгрөгөөс хэтэрсэн');
-  return {title:str(b.title,'Төслийн нэр'),space:str(b.space,'Орон зай',100),area:num(b.area,'Талбай',1,100000),location:str(b.location,'Байршил'),notes:text(b.notes,'Шаардлага'),lines,total};
+  return {title:str(b.title,'Төслийн нэр'),space:str(b.space,'Орон зай',100),area,location:str(b.location,'Байршил'),notes:text(b.notes,'Шаардлага'),rooms:normalized,reserve,total};
+ }
+ async function storePlan(db,owner,id,plan){
+  const saved=id?await one('UPDATE room_plans SET data=$3,updated_at=now() WHERE id=$1 AND user_id=$2 RETURNING id',[uuid(id),owner,plan],db)
+   :await one('INSERT INTO room_plans(user_id,data) VALUES($1,$2) RETURNING id',[owner,plan],db);
+  if(!saved)fail(404,'Төсөл олдсонгүй');
+  return {...plan,id:saved.id};
  }
  async function party(req,db){
   const u=await user(req);
@@ -62,12 +89,36 @@ function createLifecycle({q,one,tx,user,origin,fail,str,num,uuid}){
   p.version++;p.events=[{action:a,role,at:now()},...p.events].slice(0,100);return p;
  }
  return {
-  async getPlan(req){const u=await user(req,['customer']);return {plan:(await one('SELECT data FROM customer_plans WHERE user_id=$1',[u.id]))?.data||null}},
-  async savePlan(req){origin(req);const u=await user(req,['customer']),p=normalizePlan(req.body||{});await q('INSERT INTO customer_plans(user_id,data) VALUES($1,$2::jsonb) ON CONFLICT(user_id) DO UPDATE SET data=EXCLUDED.data,updated_at=now()',[u.id,JSON.stringify(p)]);return {plan:p}},
-  async publishPlan(req){origin(req);const u=await user(req,['customer']),b=req.body||{},p=normalizePlan(b.plan||{});const cat=num(b.cat,'Үндсэн ангилал',0,5);need(p.lines.some(l=>l.cat===cat),'Төлөвлөсөн ангилал сонгоно уу');const names=['Дизайн','Барилга засвар','Тавилга','Материал','Тоног төхөөрөмж','Нэмэлт үйлчилгээ'];const description=[p.space+' · '+p.area+' м²',...p.lines.map(l=>names[l.cat]+': '+l.quantity+' '+l.unit+' × '+l.rate+'₮'),p.notes].join('\n');return tx(async db=>{await db.query('INSERT INTO customer_plans(user_id,data) VALUES($1,$2::jsonb) ON CONFLICT(user_id) DO UPDATE SET data=EXCLUDED.data,updated_at=now()',[u.id,JSON.stringify(p)]);return one("INSERT INTO orders(owner_id,type,title,cat,budget,loc,description) VALUES($1,'rfq',$2,$3,$4,$5,$6) RETURNING *",[u.id,p.title,cat,p.total,p.location,description],db)})},
+  async getPlan(req){
+   const u=await user(req,['customer']);
+   const plans=(await q('SELECT id,data FROM room_plans WHERE user_id=$1 ORDER BY updated_at DESC',[u.id])).rows.map(r=>({...r.data,id:r.id}));
+   return {plan:plans[0]||null,plans};
+  },
+  async savePlan(req){
+   origin(req);const u=await user(req,['customer']),b=req.body||{};
+   return {plan:await tx(db=>storePlan(db,u.id,b.id,normalizePlan(b)))};
+  },
+  async publishPlan(req){
+   origin(req);const u=await user(req,['customer']),b=req.body||{},p=normalizePlan(b.plan||{});
+   const cat=num(b.cat,'Үндсэн ангилал',0,5);
+   need(p.rooms.some(r=>r.lines.some(l=>l.cat===cat)),'Төлөвлөсөн ангилал сонгоно уу');
+   const type=b.type??'rfq';
+   if(!['tender','rfq'].includes(type))fail(400,'Төрөл буруу');
+   const deadline=type==='tender'?new Date(date(b.deadline)+'T23:59:59+08:00'):null;
+   if(deadline&&deadline.getTime()<=Date.now())fail(400,'Ирээдүйн огноо сонгоно уу');
+   const names=['Дизайн','Барилга засвар','Тавилга','Материал','Тоног төхөөрөмж','Нэмэлт үйлчилгээ'];
+   const description=[p.space+' · '+p.area+' м²',...p.rooms.flatMap(r=>[r.name+' · '+r.area+' м²',...r.lines.map(l=>(l.kind==='labor'?'Ажил':'Материал')+' · '+(l.name||names[l.cat])+': '+l.quantity+' '+l.unit+' × '+l.rate+'₮')]),'Нөөц '+p.reserve+'%',p.notes].join('\n');
+   if(description.length>6000)fail(400,'Нийтлэх тайлбар 6000 тэмдэгтээс хэтэрсэн. Зардлын нэр, тайлбараа товчилно уу.');
+   return tx(async db=>{
+    await storePlan(db,u.id,b.plan.id,p);
+    return one('INSERT INTO orders(owner_id,type,title,cat,budget,loc,description,deadline) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *',[u.id,type,p.title,cat,p.total,p.location,description,deadline],db);
+   });
+  },
+
   async getProject(req){return tx(async db=>{const {o,role}=await party(req,db);return {project:await workspace(o,db),role,price:o.agreed_price}})},
   async changeProject(req){origin(req);return tx(async db=>{const {o,role}=await party(req,db);const p=await workspace(o,db);need(req.body?.version===p.version,'Мэдээлэл өөрчлөгдсөн. Дахин уншина уу');transition(p,o,role,req.body||{});await db.query('UPDATE project_workspaces SET data=$2::jsonb,updated_at=now() WHERE order_id=$1',[o.id,JSON.stringify(p)]);return {project:p,role,price:o.agreed_price}})},
   async publicReviews(req){const rows=(await q("SELECT w.data->'review' AS review FROM project_workspaces w JOIN orders o ON o.id=w.order_id WHERE o.selected_id=$1 AND w.data->>'status'='completed' AND jsonb_typeof(w.data->'review')='object' ORDER BY w.updated_at DESC",[uuid(req.params.id)])).rows.map(r=>r.review);return {count:rows.length,average:rows.length?rows.reduce((s,r)=>s+r.rating,0)/rows.length:null,reviews:rows.slice(0,50)}}
  };
 }
 module.exports={createLifecycle};
+
