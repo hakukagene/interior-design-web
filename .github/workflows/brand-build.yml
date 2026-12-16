@@ -104,4 +104,10 @@ jobs:
           assert.equal((await (await publish('rfq')).json()).type,'rfq');
           const all=await (await fetch('http://localhost:4000/api/customer-plan',{headers:{cookie:buyer}})).json();
           assert.equal(all.plans.length,2);
+          const offer={price:12000,days:5,description:'Offer',warranty_months:6};
+          const quoteURL='orders/'+tender.id+'/quotes';
+          assert.equal((await (await send(quoteURL,offer,seller)).json()).warranty_months,6);
+          assert.equal((await (await send(quoteURL,{...offer,warranty_months:12},seller,'PATCH')).json()).warranty_months,12);
+          const sealed=await (await fetch('http://localhost:4000/api/orders/'+tender.id,{headers:{cookie:buyer}})).json();
+          assert.deepEqual(sealed.quotes,[]);
           JS

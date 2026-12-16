@@ -87,10 +87,25 @@ try {
   await page.emulateMedia({media:'print'});
   await form.locator('.budget-print').waitFor();
   await page.pdf({path:'qa-screenshots/budget-'+viewport.width+'.pdf',format:'A4'});
+  await page.emulateMedia({media:'screen'});
+  const samples=[{...product,unit:'ш',details:{duration:'5 өдөр',warranty:'12 сар'}},{...product,id:'second',title:'Chair B',price:45000,unit:'ш',details:{duration:'7 өдөр',warranty:'6 сар'}},{...product,id:'third',title:'Chair C',unit:'м²'}];
+  await page.route('**/api/listings',route=>route.fulfill({json:samples}));
+  await page.goto('http://localhost:3000/compare?mode=listings&ids=sample,second');
+  await page.locator('.cmp-best').first().waitFor();
+  assert.equal(await page.locator('.cmp-best').count(),2);
+  await page.getByText('Харьцуулалт хадгалах',{exact:true}).click();
+  await page.reload();
+  await page.locator('.cmp-saved summary').waitFor();
+  await page.locator('.cmp-matrix input').check();
+  assert.equal(await page.locator('.cmp-scroll tbody tr:not(.cmp-diff)').count(),0);
+  await page.locator('.cmp-options input').nth(2).check();
+  assert.equal(await page.locator('.cmp-best').count(),0);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
   await page.close();
  }
 } finally {await browser.close()}
 assert.deepEqual(failures,[]);
 console.log('Browser smoke checks passed');
+
 
 
