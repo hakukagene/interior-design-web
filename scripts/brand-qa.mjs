@@ -58,8 +58,20 @@ try {
   await page.locator('input[name="quantity"]').waitFor();
   assert.equal(await page.locator('input[name="budget"]').inputValue(),'100000');
   assert.match(await page.locator('textarea[name="description"]').inputValue(),/Хөх/);
+  const day=new Date(Date.now()+8*3600000).toISOString().slice(0,10);
+  const provider={id:'studio',role:'free',name:'Studio',verified:true,listings:[],studio:{dates:[day],team:'QA team'},portfolio:[{title:'Kitchen',before:'/journey/hero.webp',after:'/journey/home.webp'}]};
+  await page.route('**/api/providers/studio',route=>route.fulfill({json:provider}));
+  await page.goto('http://localhost:3000/providers/studio');
+  await page.locator('.studio-days button.available').click();
+  assert.match(await page.locator('.studio-calendar a').getAttribute('href'),new RegExp(day));
+  await page.locator('.provider-tabs button').nth(1).click();
+  await page.locator('.studio-pair input').fill('25');
+  await page.locator('.provider-work .actions a').click();
+  await page.locator('textarea[name="description"]').waitFor();
+  assert.match(await page.locator('textarea[name="description"]').inputValue(),/Kitchen/);
   await page.close();
  }
 } finally {await browser.close()}
 assert.deepEqual(failures,[]);
 console.log('Browser smoke checks passed');
+
