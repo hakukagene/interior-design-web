@@ -92,3 +92,21 @@ CREATE TABLE IF NOT EXISTS market_banner (
  singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
  listing_id uuid REFERENCES listings(id) ON DELETE SET NULL
 );
+
+ALTER TABLE provider_profiles ADD COLUMN IF NOT EXISTS studio jsonb NOT NULL DEFAULT '{}';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS freelancer_verified boolean NOT NULL DEFAULT false;
+CREATE INDEX IF NOT EXISTS message_reply_pairs ON messages(order_id,sender_id,recipient_id,created_at);
+CREATE OR REPLACE VIEW provider_stats AS
+ SELECT o.selected_id, count(*)::int completed,
+ round(avg((w.data->'review'->>'rating')::numeric),1)::float rating,
+ count(w.data->'review'->>'rating')::int review_count
+ FROM orders o JOIN project_workspaces w ON w.order_id=o.id
+ WHERE w.data->>'status'='completed' GROUP BY o.selected_id;
+CREATE OR REPLACE VIEW provider_replies AS
+ SELECT incoming.recipient_id,round(avg(extract(epoch FROM (reply.sent-incoming.sent)))/60)::int minutes
+ FROM (SELECT order_id,sender_id,recipient_id,min(created_at) sent
+       FROM messages GROUP BY order_id,sender_id,recipient_id) incoming
+ JOIN LATERAL (SELECT min(created_at) sent FROM messages m
+   WHERE m.order_id=incoming.order_id AND m.sender_id=incoming.recipient_id
+   AND m.recipient_id=incoming.sender_id AND m.created_at>incoming.sent) reply ON true
+ GROUP BY incoming.recipient_id;

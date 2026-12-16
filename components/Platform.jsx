@@ -48,7 +48,7 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
  else if(area==='profile')screen=requireRole(null,user&&<Profile user={user} onUser={setUser}/>);
  else if(area==='tenders'&&!id)screen=<DataScreen path="/opportunities">{items=>user?<DataScreen path="/orders">{own=><TenderScreen key={user.id+':'+(query.view||'')} design={design} items={items} user={user} orders={own} initialView={query.view}/>}</DataScreen>:<TenderScreen design={design} items={items} user={null}/>}</DataScreen>;
  else if(area==='progress')screen=user?<DataScreen path="/orders">{own=><Progress key={user.id} user={user} orders={own}/>}</DataScreen>:<Progress user={null}/>;
- else if(area==='orders'&&id==='new')screen=customerOrGuest(query.listing?<DataScreen path={'/listings/'+query.listing}>{listing=><NewOrder key={here} preset={query} type="direct" listing={listing} user={user} path={here}/>}</DataScreen>:query.provider?<DataScreen path={'/providers/'+query.provider}>{provider=><NewOrder type="direct" provider={provider} user={user} path={here}/>}</DataScreen>:<div className="panel">Эхлээд үйлчилгээ эсвэл гүйцэтгэгч сонгоно уу. <ButtonLink href="/marketplace">Зах зээл</ButtonLink> <ButtonLink href="/providers" secondary>Гүйцэтгэгчид</ButtonLink></div>);
+ else if(area==='orders'&&id==='new')screen=customerOrGuest(query.listing?<DataScreen path={'/listings/'+query.listing}>{listing=><NewOrder key={here} preset={query} type="direct" listing={listing} user={user} path={here}/>}</DataScreen>:query.provider?<DataScreen path={'/providers/'+query.provider}>{provider=><NewOrder key={here} preset={query} type="direct" provider={provider} user={user} path={here}/>}</DataScreen>:<div className="panel">Эхлээд үйлчилгээ эсвэл гүйцэтгэгч сонгоно уу. <ButtonLink href="/marketplace">Зах зээл</ButtonLink> <ButtonLink href="/providers" secondary>Гүйцэтгэгчид</ButtonLink></div>);
  else if((area==='rfq'||area==='tenders')&&id==='new')screen=customerOrGuest(<NewOrder key={area} type={area==='rfq'?'rfq':'tender'} user={user} path={here}/>);
  else if(area==='orders'&&id)screen=requireRole(null,user&&<OrderDetail key={id} id={id} user={user} peer={query.peer}/>);
  else if(area==='projects')screen=user?<DataScreen path="/orders">{own=><Projects key={user.id} user={user} orders={own}/>}</DataScreen>:<Projects user={null}/>;
@@ -79,3 +79,4 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
    </main>
  </div>
 }
+
