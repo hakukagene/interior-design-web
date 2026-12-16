@@ -72,3 +72,16 @@ CREATE TABLE IF NOT EXISTS project_workspaces (
  data jsonb NOT NULL CHECK(jsonb_typeof(data)='object'),
  updated_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- V0.12: order cancellation/decline, versioned quotes, message read state (idempotent, non-destructive).
+ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_status_check;
+ALTER TABLE orders ADD CONSTRAINT orders_status_check CHECK(status IN ('open','closed','selected','cancelled','declined'));
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS cancelled_at timestamptz;
+ALTER TABLE quotes ADD COLUMN IF NOT EXISTS version integer NOT NULL DEFAULT 1;
+DO $$ BEGIN
+ IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema=current_schema() AND table_name='messages' AND column_name='read_at') THEN
+  ALTER TABLE messages ADD COLUMN read_at timestamptz;
+  UPDATE messages SET read_at=created_at; -- messages sent before this feature count as read
+ END IF;
+END $$;
+CREATE INDEX IF NOT EXISTS messages_unread_idx ON messages(recipient_id) WHERE read_at IS NULL;
