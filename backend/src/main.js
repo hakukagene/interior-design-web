@@ -31,6 +31,19 @@ const sealed=o=>o.type==='tender'&&(o.status==='open'||o.status==='cancelled'&&n
 async function peers(o,u){if(sealed(o))return [];if(u.id===o.owner_id){const r=await q('SELECT DISTINCT u.id,u.name FROM users u WHERE u.id=$1 OR u.id=$2 OR u.id IN (SELECT provider_id FROM quotes WHERE order_id=$3)',[o.target_id,o.selected_id,o.id]);return r.rows}if(providers.includes(u.role)&&(o.target_id===u.id||o.selected_id===u.id||await one('SELECT id FROM quotes WHERE order_id=$1 AND provider_id=$2',[o.id,u.id]))){return (await q('SELECT id,name FROM users WHERE id=$1',[o.owner_id])).rows}return []}
 function listingValues(b){if(!['Үйлчилгээ','Бүтээгдэхүүн','Түрээс'].includes(b.kind))fail(400,'Төрөл буруу');return [str(b.title,'Нэр'),num(b.cat,'Ангилал',0,5),b.kind,num(b.price,'Үнэ'),str(b.unit||'','Нэгж',50,0),str(b.loc,'Байршил'),str(b.description,'Тайлбар',4000)]}
 class Api {
+ async highlights(){
+  // Publish aggregate counts and existing public reviews only. Orders stay private.
+  const organizations=await q(`SELECT u.id,u.name FROM users u JOIN organizations org ON org.owner_id=u.id
+   WHERE u.role='org' AND org.verified ORDER BY u.name,u.id LIMIT 6`);
+  const completed=` FROM project_workspaces w JOIN orders o ON o.id=w.order_id
+   JOIN users u ON u.id=o.selected_id WHERE w.data->>'status'='completed' AND u.role IN ('org','free')`;
+  const projects=await q(`SELECT u.id,u.name,count(*)::int AS completed ${completed}
+   GROUP BY u.id,u.name ORDER BY completed DESC,u.id LIMIT 3`);
+  const reviews=await q(`SELECT u.id,u.name,w.data->'review'->>'comment' AS comment,w.data->'review'->>'rating' AS rating
+   ${completed} AND jsonb_typeof(w.data->'review')='object'
+   ORDER BY w.data->'review'->>'at' DESC,w.order_id LIMIT 3`);
+  return {organizations:organizations.rows,projects:projects.rows,reviews:reviews.rows};
+ }
  async health(){await q('SELECT 1');return {ok:true}}
  async register(req,res){origin(req);const b=req.body||{},email=str(b.email,'Имэйл',254).toLowerCase(),pw=str(b.password,'Нууц үг',128,10),name=str(b.name,'Нэр'),role=b.role;if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!['customer','org','free'].includes(role))fail(400,'Имэйл эсвэл төрөл буруу');const u=await tx(async db=>{const r=await one('INSERT INTO users(email,password_hash,name,role) VALUES($1,$2,$3,$4) ON CONFLICT(email) DO NOTHING RETURNING *',[email,passwordHash(pw),name,role],db);if(!r)fail(409,'Имэйл бүртгэлтэй');if(role==='org')await db.query('INSERT INTO organizations(owner_id,name) VALUES($1,$2)',[r.id,name]);return r});return loginSession(u,req,res)}
  async login(req,res){origin(req);const b=req.body||{},email=str(b.email,'Имэйл',254).toLowerCase(),pw=str(b.password,'Нууц үг',128);const u=await one('SELECT * FROM users WHERE email=$1',[email]);if(!u||!verifyPassword(pw,u.password_hash))fail(401,'Имэйл эсвэл нууц үг буруу');return loginSession(u,req,res)}
@@ -79,7 +92,7 @@ class Api {
 Object.assign(Api.prototype,require('./lifecycle').createLifecycle({q,one,tx,user,origin,fail,str,num,uuid}));
 Controller('api')(Api);
 const routes=[
- [Get,'health','health'],[Post,'auth/register','register',true],[Post,'auth/login','login',true],[Post,'auth/logout','logout',true],[Get,'auth/me','me'],[Patch,'profile','profile'],
+ [Get,'health','health'],[Get,'highlights','highlights'],[Post,'auth/register','register',true],[Post,'auth/login','login',true],[Post,'auth/logout','logout',true],[Get,'auth/me','me'],[Patch,'profile','profile'],
  [Get,'listings','listings'],[Get,'listings/:id','listing'],[Get,'providers','providerDirectory'],[Patch,'provider-profile','saveProvider'],[Get,'providers/:id','provider'],[Post,'listings','addListing'],[Patch,'listings/:id','editListing'],[Delete,'listings/:id','removeListing'],[Get,'opportunities','opportunities'],
  [Get,'customer-plan','getPlan'],[Patch,'customer-plan','savePlan'],[Post,'customer-plan/publish','publishPlan'],[Get,'projects/:id','getProject'],[Patch,'projects/:id','changeProject'],[Get,'providers/:id/reviews','publicReviews'],[Get,'orders','orders'],[Post,'orders','newOrder'],[Get,'orders/:id','order'],[Post,'orders/:id/quotes','quote'],[Patch,'orders/:id/quotes','editQuote'],[Post,'orders/:id/cancel','cancelOrder'],[Post,'orders/:id/decline','declineOrder'],[Post,'orders/:id/accept','accept'],[Get,'orders/:id/messages','chat'],[Post,'orders/:id/messages','send'],[Get,'conversations','conversations'],[Get,'admin/users','adminUsers'],[Patch,'admin/organizations/:id','verifyOrganization']
 ];

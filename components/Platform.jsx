@@ -34,7 +34,7 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
  const here=pathname+(searchParams.size?'?'+searchParams:'');
  const next=['login','register'].includes(area)?query.next:area?here:null;
  let screen;
- if(!area)screen=<Home items={items} loading={!listingsReady} loadError={listingsError}/>;
+ if(!area)screen=<Home user={user} items={items} loading={!listingsReady} loadError={listingsError}/>;
  else if(!ready)screen=<p className="loading">Уншиж байна…</p>;
  else if(area==='inspiration')screen=<Inspiration/>;
  else if(area==='planner')screen=requireRole(['customer'],<Planner/>);
@@ -44,7 +44,7 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
  else if(area==='services'&&id)screen=<DataScreen path={'/listings/'+id}>{item=><ListingDetail item={item}/>}</DataScreen>;
  else if(area==='providers'&&!id)screen=<DataScreen path="/providers">{providers=>design?<ProviderDesigns design={design} providers={providers} items={items} user={user}/>:<Providers providers={providers}/>}</DataScreen>;
  else if(area==='providers'&&id)screen=<DataScreen path={'/providers/'+id}>{provider=><Provider key={provider.id} provider={provider} user={user}/>}</DataScreen>;
- else if(area==='login'||area==='register')screen=<Auth key={area} register={area==='register'} next={query.next} onUser={setUser}/>;
+ else if(area==='login'||area==='register')screen=<Auth key={area+':'+query.role} initialRole={['org','free'].includes(query.role)?query.role:'customer'} register={area==='register'} next={query.next} onUser={setUser}/>;
  else if(area==='profile')screen=requireRole(null,user&&<Profile user={user} onUser={setUser}/>);
  else if(area==='tenders'&&!id)screen=<DataScreen path="/opportunities">{items=>user?<DataScreen path="/orders">{own=><TenderScreen key={user.id+':'+(query.view||'')} design={design} items={items} user={user} orders={own} initialView={query.view}/>}</DataScreen>:<TenderScreen design={design} items={items} user={null}/>}</DataScreen>;
  else if(area==='progress')screen=user?<DataScreen path="/orders">{own=><Progress key={user.id} user={user} orders={own}/>}</DataScreen>:<Progress user={null}/>;

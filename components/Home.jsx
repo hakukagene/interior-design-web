@@ -1,5 +1,6 @@
 'use client';
 
+import LandingGuide from './LandingGuide';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect,useRef,useState} from 'react';
@@ -89,10 +90,11 @@ export function Inspiration(){
  const ideas=[{asset:'furniture',art:2,title:'Тавилга ба орон зай',href:'/marketplace?cat=2'},{asset:'materials',art:3,title:'Өнгө ба материал',href:'/marketplace?cat=3'},{asset:'design',art:0,title:'Зохион байгуулалт',href:'/marketplace?cat=0'}];
  return <div className="inspiration-page"><p className="market-kicker">INTERIOR CONNECTION</p><h1>Интерьерийн санаа</h1><p>Орон зайн шийдлүүдийг судалж, тохирох үйлчилгээтэй танилцаарай.</p><div className="inspiration-grid">{ideas.map(idea=><article className="card" key={idea.asset}><div className="inspiration-art"><ShowcaseImage id={idea.asset} index={idea.art}/></div><div className="card-body"><h2>{idea.title}</h2><Link className="btn" href={idea.href}>Холбогдох үйлчилгээ ↗</Link></div></article>)}</div><p className="muted">Зургууд нь жишиг дүрслэл бөгөөд гүйцэтгэгчийн баталгаажсан бүтээл биш.</p></div>;
 }
-export default function Home({items=[],loading=false,loadError=false}){
+export default function Home({user,items=[],loading=false,loadError=false}){
  const router=useRouter(),root=useRef(null),active=useChapterMotion(root);
+ const [guideActive,setGuideActive]=useState(false);
  const navItems=[{id:'home',title:'Нүүр'},...sections];
- return <div className="scroll-story cinematic-showcase" ref={root}>
+ return <><div className={'scroll-story cinematic-showcase'+(guideActive?' guide-active':'')} ref={root}>
  <div className="story-progress" aria-hidden="true"><span/></div>
  <section id="home" data-motion-scene className="landing-hero story-hero immersive-hero" aria-labelledby="landing-heading">
    <div className="immersive-stage"><div className="landing-image" style={{backgroundImage:`url(/journey/hero.webp), ${heroBackground}`}} aria-hidden="true"/>
@@ -100,10 +102,10 @@ export default function Home({items=[],loading=false,loadError=false}){
      <div className="landing-copy">
        <p className="landing-kicker">INTERIOR CONNECTION</p>
        <h1 id="landing-heading">Таны хүссэн <br className="desktop-break"/><em>орон зай</em> эндээс эхэлнэ.</h1>
-       <p className="landing-description">Санаа, материал, мэргэжилтэн — интерьерийн бүх шийдэл нэг дор.</p>
+       <p className="landing-description">Засварын төсвөө тооцоолж, гүйцэтгэгчээ сонгоод ажлын явцаа нэг дор хянаарай.</p>
        <div className="showcase-actions">
-        <Link className="btn showcase-primary" href="/planner">Төслөө эхлүүлэх <span aria-hidden="true">→</span></Link>
-        <a className="btn showcase-outline" href="#inspiration">Судлах <span aria-hidden="true">↓</span></a>
+        <Link className="btn showcase-primary" href="/planner">Төсөв тооцоолох <span aria-hidden="true">→</span></Link>
+        <Link className="btn showcase-outline" href="/providers">Гүйцэтгэгч хайх <span aria-hidden="true">↗</span></Link>
        </div>
        <form className="showcase-search" onSubmit={e=>{e.preventDefault();router.push('/marketplace?q='+encodeURIComponent(String(new FormData(e.currentTarget).get('q')||'').trim()))}}>
          <LineIcon name="search" size={19}/><input name="q" type="search" aria-label="Үйлчилгээ, бүтээгдэхүүн эсвэл гүйцэтгэгч хайх" placeholder="Үйлчилгээ, гүйцэтгэгч хайх…"/><button type="submit">Хайх →</button>
@@ -139,5 +141,5 @@ export default function Home({items=[],loading=false,loadError=false}){
      {navItems.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}
    </select>
  </nav>
- </div>;
+ </div><LandingGuide user={user} onVisible={setGuideActive}/></>;
 }
