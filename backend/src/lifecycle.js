@@ -120,7 +120,7 @@ function createLifecycle({q,one,tx,user,origin,fail,str,num,uuid}){
    case 'submit':{allow(provider);active();const m=lookup(p.milestones);need(['pending','revision'].includes(m.status),'Үе шат илгээх боломжгүй');m.report=str(b.note,'Тайлан',4000);m.evidence=url(b.url);m.status='submitted';break}
    case 'approve':case 'revise':{allow(customer);active();const m=lookup(p.milestones);need(m.status==='submitted','Шалгуулахаар илгээсэн үе шат биш');m.feedback=a==='revise'?str(b.note,'Засварын шаардлага',4000):text(b.note,'Тайлбар');m.status=a==='approve'?'approved':'revision';break}
    case 'reopen':{allow(customer);active();const m=lookup(p.milestones);need(m.status==='approved','Батлагдсан үе шат биш');m.status='revision';m.feedback=str(b.note,'Засварын шаардлага',4000);break}
-   case 'payment_record':{allow(customer);need(p.status!=='planning','Эхлээд нөхцөлөө батална уу');need(p.payments.length<100,'Бүртгэлийн хязгаар');const amount=num(b.amount,'Дүн',1,2000000000);need(p.payments.filter(x=>x.status!=='rejected').reduce((s,x)=>s+x.amount,0)+amount<=o.agreed_price,'Тохирсон үнээс хэтэрсэн');p.payments.push({id:randomUUID(),amount,note:str(b.note,'Тайлбар',1000),status:'pending',at:now()});break}
+   case 'payment_record':{allow(customer);need(p.status!=='planning','Эхлээд нөхцөлөө батална уу');need(p.payments.length<100,'Бүртгэлийн хязгаар');const amount=num(b.amount,'Дүн',1,2000000000);need(p.payments.filter(x=>!['rejected','refunded'].includes(x.status)).reduce((s,x)=>s+x.amount,0)+amount<=o.agreed_price,'Тохирсон үнээс хэтэрсэн');p.payments.push({id:randomUUID(),amount,note:str(b.note,'Тайлбар',1000),status:'pending',at:now()});break}
    case 'payment_confirm':case 'payment_reject':{allow(provider);const x=lookup(p.payments);need(x.status==='pending','Шийдвэрлэсэн бүртгэл');x.status=a==='payment_confirm'?'confirmed':'rejected';break}
    case 'finish_request':allow(provider);active();need(p.milestones.length&&p.milestones.every(m=>m.status==='approved'),'Бүх үе шат батлагдах ёстой');p.completion_note=str(b.note,'Хүлээлгэн өгөх тайлан',4000);p.status='inspection';break;
    case 'finish_approve':allow(customer);need(!p.disputes?.some(d=>!d.closed),'Нээлттэй маргаанаа эхлээд шийдвэрлэнэ үү');need(p.status==='inspection','Хүлээлгэн өгөх хүсэлт байхгүй');need(b.quality===true&&b.scope===true&&b.handover===true,'Шалгах нөхцөлүүдийг батална уу');p.status='completed';p.completed_at=now();break;
@@ -167,7 +167,10 @@ function createLifecycle({q,one,tx,user,origin,fail,str,num,uuid}){
    if(!r)fail(404,'Зураг олдсонгүй');
    return {src:'data:'+r.mime+';base64,'+r.content.toString('base64')};
   })},
-  async changeProject(req){origin(req);return tx(async db=>{const {o,role}=await party(req,db);const p=await workspace(o,db);need(req.body?.version===p.version,'Мэдээлэл өөрчлөгдсөн. Дахин уншина уу');transition(p,o,role,req.body||{});
+  async changeProject(req){origin(req);return tx(async db=>{const {o,role}=await party(req,db);const p=await workspace(o,db);need(req.body?.version===p.version,'Мэдээлэл өөрчлөгдсөн. Дахин уншина уу');if(req.body.action==='payment_record'){
+    const reserved=await one("SELECT coalesce(sum(amount),0)::int n FROM invoices WHERE order_id=$1 AND status IN ('issued','pending')",[o.id],db);
+    transition(p,{...o,agreed_price:o.agreed_price-reserved.n},role,req.body);
+   }else transition(p,o,role,req.body||{});
    if(req.body.action==='daily'&&req.body.photo){
     const bytes=Buffer.from(str(req.body.photo,'Зураг',5700000),'base64');
     const sig=bytes.toString('hex',0,8);
@@ -176,7 +179,7 @@ function createLifecycle({q,one,tx,user,origin,fail,str,num,uuid}){
     await db.query('INSERT INTO project_photos VALUES($1,$2,$3,$4)',[p.journal[0].photo,o.id,mime,bytes]);
    }
    await db.query('UPDATE project_workspaces SET data=$2::jsonb,updated_at=now() WHERE order_id=$1',[o.id,JSON.stringify(p)]);return {project:p,role,price:o.agreed_price}})},
-  async publicReviews(req){const rows=(await q("SELECT w.data->'review' AS review FROM project_workspaces w JOIN orders o ON o.id=w.order_id WHERE o.selected_id=$1 AND w.data->>'status'='completed' AND jsonb_typeof(w.data->'review')='object' ORDER BY w.updated_at DESC",[uuid(req.params.id)])).rows.map(r=>r.review);return {count:rows.length,average:rows.length?rows.reduce((s,r)=>s+r.rating,0)/rows.length:null,reviews:rows.slice(0,50)}}
+  async publicReviews(req){const rows=(await q("SELECT w.data->'review' AS review FROM project_workspaces w JOIN orders o ON o.id=w.order_id WHERE o.selected_id=$1 AND w.data->>'status'='completed' AND w.data->>'hidden' IS DISTINCT FROM 'true' AND jsonb_typeof(w.data->'review')='object' ORDER BY w.updated_at DESC",[uuid(req.params.id)])).rows.map(r=>r.review);return {count:rows.length,average:rows.length?rows.reduce((s,r)=>s+r.rating,0)/rows.length:null,reviews:rows.slice(0,50)}}
  };
 }
 module.exports={createLifecycle};

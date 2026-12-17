@@ -1,11 +1,15 @@
 'use client';
+import {Notifications} from './Member';
+import {Office} from './Office';
+import Console from './Console';
+import {Payments} from './Billing';
 import {TenderAlerts} from './Tender';
 import {useEffect,useState,useCallback,useRef} from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import {usePathname,useRouter,useSearchParams} from 'next/navigation';
 import Home,{LineIcon,Inspiration} from './Home';
-import {api,roles,isOwnWork} from '../lib/api';
+import {api,categories,roles,isOwnWork} from '../lib/api';
 import {clearDraft,withNext} from '../lib/session';
 import {Marketplace,ListingDetail} from './Marketplace';
 import {Provider,Providers} from './Providers';
@@ -21,9 +25,16 @@ const previews=process.env.NODE_ENV!=='production';
 const MarketDesigns=dynamic(()=>import('./designs/market')),ProviderDesigns=dynamic(()=>import('./designs/providers')),TenderDesigns=dynamic(()=>import('./designs/tenders')),DesignSwitch=dynamic(()=>import('./designs/shared').then(m=>m.DesignSwitch));
 function DataScreen({path,children}){const [data,setData]=useState(null),[error,setError]=useState('');useEffect(()=>{const c=new AbortController();setData(null);setError('');api(path,{signal:c.signal}).then(setData).catch(e=>{if(e.name!=='AbortError')setError(e.message)});return()=>c.abort()},[path]);return error?<p className="error">{error}</p>:data?children(data):<p className="loading">Уншиж байна…</p>}
 export default function Platform(){const pathname=usePathname(),router=useRouter(),parts=pathname.split('/').filter(Boolean);const [user,setUser]=useState(null),[ready,setReady]=useState(false),[items,setItems]=useState([]),[listingsReady,setListingsReady]=useState(false),[listingsError,setListingsError]=useState(false),[opportunities,setOpportunities]=useState([]),[orders,setOrders]=useState([]),[error,setError]=useState('');const searchParams=useSearchParams(),query=Object.fromEntries(searchParams.entries());const [area,id,extra]=parts;
+ const [site,siteSet]=useState(null);
+ useEffect(()=>{api('/site').then(s=>{if(s.categories?.length===6)categories.splice(0,6,...s.categories);siteSet(s)}).catch(()=>{})},[]);
+ useEffect(()=>{const page=area||'home';if(['home','marketplace','providers','tenders','planner','orders','register','login','projects','compare','services','messages'].includes(page))api('/metrics',{method:'POST',body:{page}}).catch(()=>{})},[pathname]);
  const headerRef=useRef(null),shellRef=useRef(null);
  useEffect(()=>{const header=headerRef.current,shell=shellRef.current;if(!header||!shell)return;const measure=()=>shell.style.setProperty('--actual-header-height',header.getBoundingClientRect().height+'px');measure();if(typeof ResizeObserver==='undefined'){window.addEventListener('resize',measure);return()=>window.removeEventListener('resize',measure)}const observer=new ResizeObserver(measure);observer.observe(header);return()=>observer.disconnect()},[]);
- const reload=useCallback(async()=>{setError('');setListingsError(false);try{const a=await api('/listings');setItems(a);setListingsReady(true)}catch(e){setListingsError(true);setListingsReady(true);setError(e.message)}try{setOpportunities(await api('/opportunities'));if(user)setOrders(await api('/orders'));else setOrders([])}catch(e){setError(e.message)}},[user]);
+ const reload=useCallback(async()=>{setError('');setListingsError(false);try{const a=await api('/listings');
+ if(['dashboard','payments','compare','planner'].includes(area)){
+  while(a.length&&a.length%48===0){const page=await api('/listings?offset='+a.length);if(!page.length)break;a.push(...page)}
+ }
+ setItems(a);setListingsReady(true)}catch(e){setListingsError(true);setListingsReady(true);setError(e.message)}try{setOpportunities(await api('/opportunities'));if(user)setOrders(await api('/orders'));else setOrders([])}catch(e){setError(e.message)}},[user,area]);
  useEffect(()=>{api('/auth/me').then(setUser).catch(e=>{if(e.status!==401)setError(e.message)}).finally(()=>setReady(true))},[]);
  useEffect(()=>{reload()},[pathname,reload]);
  const nav=[['/','Нүүр'],['/marketplace','Зах зээл'],['/providers','Гүйцэтгэгчид'],['/tenders','Тендер']];
@@ -35,7 +46,7 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
  const here=pathname+(searchParams.size?'?'+searchParams:'');
  const next=['login','register'].includes(area)?query.next:area?here:null;
  let screen;
- if(!area)screen=<Home user={user} items={items} loading={!listingsReady} loadError={listingsError}/>;
+ if(!area)screen=<Home headline={site?.headline} user={user} items={items} loading={!listingsReady} loadError={listingsError}/>;
  else if(!ready)screen=<p className="loading">Уншиж байна…</p>;
  else if(area==='inspiration')screen=<Inspiration/>;
  else if(area==='planner')screen=requireRole(['customer'],<Planner items={items}/>);
@@ -57,7 +68,11 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
  else if(area==='messages')screen=requireRole(null,<DataScreen path="/conversations">{items=><Messages items={items}/>}</DataScreen>);
  else if(area==='dashboard'&&id==='listings'&&extra==='new')screen=requireRole(['org','free'],<ListingForm key="new"/>);
  else if(area==='dashboard'&&id==='listings'&&extra)screen=requireRole(['org','free'],user&&<DataScreen path={'/listings/'+extra}>{item=>item.owner_id===user.id?<ListingForm key={item.id} item={item}/>:<div className="panel error">Энэ саналыг засах эрхгүй.</div>}</DataScreen>);
- else if(area==='dashboard'||area==='admin')screen=requireRole(area==='admin'?['admin']:['org','free'],user&&<Dashboard user={user} items={items} orders={orders} tab={id} reload={reload}/>);
+ else if(area==='notifications')screen=requireRole(null,<Notifications/>);
+ else if(area==='office')screen=requireRole(null,<Office/>);
+ else if(area==='payments')screen=requireRole(null,<Payments user={user} items={items}/>);
+ else if(area==='admin')screen=requireRole(['admin'],<Console view={id} key={id}/>);
+ else if(area==='dashboard')screen=requireRole(['org','free'],user&&<Dashboard user={user} items={items} orders={orders} tab={id} reload={reload}/>);
  else if(['contracts','projects','payments','financing'].includes(area))screen=<Later/>;
  else screen=<div className="panel"><Heading title="Хуудас олдсонгүй"/><ButtonLink href="/">Нүүр хуудас</ButtonLink></div>;
  const logout=async()=>{try{await api('/auth/logout',{method:'POST'});clearDraft();setUser(null);router.push('/')}catch(e){setError(e.message)}};
@@ -68,7 +83,7 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
        <span className="brand-tagline">Дизайн · Барилга · Тавилга</span>
        <nav className="main-nav" aria-label="Үндсэн цэс">{nav.map(([p,t])=><Link key={p} href={p} className={'navbtn '+((p==='/'?pathname==='/':pathname===p||pathname.startsWith(p+'/')||(p==='/marketplace'&&area==='services'))?'active':'')} aria-current={pathname===p?'page':undefined}>{t}</Link>)}</nav>
        <div className="header-actions">
-         {user?<details className="account-menu" key={pathname}><summary>{user.name}<span aria-hidden="true">⌄</span></summary><div className="account-dropdown"><span className="muted">{roles[user.role]}</span>{user.role==='admin'?<Link href="/admin">Админ систем</Link>:['org','free'].includes(user.role)?<><Link href="/dashboard">Хяналтын самбар</Link><Link href="/projects">Миний төслүүд</Link><Link href="/progress">Явц ба үнэлгээ</Link></>:<><Link href="/planner">Төсөл үүсгэх</Link><Link href="/projects">Миний төслүүд</Link><Link href="/progress">Явц ба үнэлгээ</Link><Link href="/orders">Миний захиалга</Link></>}<Link href="/messages">Мессеж</Link>{user.role!=='admin'&&<Link href="/profile">Профайл</Link>}<button onClick={logout}>Гарах</button></div></details>:ready?<><ButtonLink href={withNext('/login',next)} secondary>Нэвтрэх</ButtonLink><ButtonLink href={withNext('/register',next)}>Бүртгүүлэх</ButtonLink></>:<span className="muted">Уншиж байна…</span>}
+         {user?<details className="account-menu" key={pathname}><summary>{user.avatar&&<img className="avatar-small" alt="" src={user.avatar}/>}{user.name}<span aria-hidden="true">⌄</span></summary><div className="account-dropdown"><span className="muted">{roles[user.role]}</span>{user.role==='admin'?<Link href="/admin">Админ систем</Link>:['org','free'].includes(user.role)?<><Link href="/dashboard">Хяналтын самбар</Link><Link href="/projects">Миний төслүүд</Link><Link href="/progress">Явц ба үнэлгээ</Link></>:<><Link href="/planner">Төсөл үүсгэх</Link><Link href="/projects">Миний төслүүд</Link><Link href="/progress">Явц ба үнэлгээ</Link><Link href="/orders">Миний захиалга</Link></>}<Link href="/office">Байгууллага</Link><Link href="/payments">Төлбөр, нэхэмжлэх</Link><Link href="/notifications">Мэдэгдэл</Link><Link href="/messages">Мессеж</Link>{user.role!=='admin'&&<Link href="/profile">Профайл</Link>}<button onClick={logout}>Гарах</button></div></details>:ready?<><ButtonLink href={withNext('/login',next)} secondary>Нэвтрэх</ButtonLink><ButtonLink href={withNext('/register',next)}>Бүртгүүлэх</ButtonLink></>:<span className="muted">Уншиж байна…</span>}
        </div>
      </div>
    </header>

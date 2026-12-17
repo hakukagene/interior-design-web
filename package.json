@@ -13,7 +13,8 @@
     "api:start": "npm run start -w @interior/api",
     "db:seed": "npm run seed -w @interior/api",
     "api:check": "npm run check -w @interior/api",
-    "images:check": "node scripts/check-images.mjs"
+    "images:check": "node scripts/check-images.mjs",
+    "test:platform": "node backend/test/platform.cjs"
   },
   "dependencies": {
     "next": "^16.0.10",
@@ -22,5 +23,10 @@
   },
   "engines": {
     "node": ">=22.12.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "typescript": "^5.9.3"
   }
 }

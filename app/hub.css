@@ -1,0 +1,135 @@
+.hub {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  align-content: start;
+}
+.hub .line {
+  display: flex;
+  gap: 0.65rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 1rem 0;
+  border-bottom: 1px solid #a7bfda55;
+}
+.hub .line > div:first-child {
+  flex: 1 1 220px;
+}
+.hub .line p {
+  margin: 4px 0;
+}
+.hub form {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.hub .tick {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-direction: row;
+}
+.hub .tick input {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  accent-color: #2a5688;
+}
+.hub details > summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 12px 0;
+}
+.hub details[open] > summary {
+  margin-bottom: 14px;
+}
+.hub .portrait,
+.avatar-small {
+  height: 72px;
+  width: 72px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.avatar-small {
+  width: 24px;
+  height: 24px;
+  margin-right: 6px;
+}
+.hub .chat-photo {
+  display: block;
+  max-width: min(100%, 320px);
+  max-height: 360px;
+  border-radius: 12px;
+  object-fit: contain;
+}
+.hub-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 310px), 1fr));
+}
+.hub .panel,
+.hub > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.hub .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.account-dropdown {
+  max-height: 75dvh;
+  overflow: auto;
+}
+@media print {
+  body:has(.print-contract) *:not(:has(.print-contract), .print-contract, .print-contract *) {
+    display: none !important;
+  }
+  body:has(.print-contract) * {
+    box-shadow: none !important;
+    overflow: visible !important;
+    max-height: none !important;
+    color: black !important;
+    background: white !important;
+  }
+  .print-contract {
+    white-space: pre-wrap;
+    font-size: 12pt;
+    line-height: 1.6;
+  }
+}
+.hub label:not(.tick) {
+  display: grid;
+  gap: 8px;
+  font-weight: 600;
+  min-width: 0;
+}
+.hub select,
+.hub input:not([type='checkbox']),
+.hub textarea {
+  font: inherit;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding: 11px 12px;
+  border: 1px solid #bbcddd;
+  border-radius: 10px;
+  background: white;
+  color: #233a4b;
+}
+.hub .compact-admin {
+  display: none !important;
+}
+@media (max-width: 720px) {
+  .hub .compact-admin {
+    display: grid !important;
+  }
+  .hub .wide-admin {
+    display: none !important;
+  }
+  .hub .line > div:first-child {
+    flex: 1 1 160px;
+  }
+}

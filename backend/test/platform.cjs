@@ -1,0 +1,225 @@
+// Run against an isolated database only. This process supplies in-memory test transports.
+const assert = require('node:assert/strict');
+const { once } = require('node:events');
+const WebSocket = require('ws');
+const { randomUUID } = require('node:crypto');
+if (process.env.NODE_ENV !== 'test' || !process.env.DATABASE_URL?.includes('platform_test'))
+  throw Error('Use a disposable platform_test database');
+const { pool, init } = require('../src/db');
+const root = 'http://127.0.0.1:4140/api/',
+  origin = 'http://localhost:3000';
+Object.assign(process.env, {
+  WEB_ORIGIN: origin,
+  PORT: '4140',
+  OTP_SECRET: randomUUID(),
+  SMTP_URL: 'smtp://localhost',
+  MAIL_FROM: 'test@example.invalid',
+  ADMIN_EMAIL: 'control@test.invalid',
+  ADMIN_PASSWORD: randomUUID(),
+});
+let code;
+require('nodemailer').createTransport = () => ({
+  sendMail: async ({ text }) => {
+    code = text.match(/\d{6}/)?.[0];
+  },
+});
+const gateway = require('../src/gateways');
+Object.assign(gateway, {
+  options: () => ({ qpay: true }),
+  checkout: async (i) => ({ id: i.id, qr: 'TEST' }),
+  check: async (i) => 'test' + i.id,
+  receipt: async () => ({ id: 'demo' }),
+  refund: async () => {},
+});
+require('../src/main');
+const call = async (path, cookie = '', body, status = 200, method = body ? 'POST' : 'GET') => {
+  const r = await fetch(root + path, {
+    method,
+    headers: { cookie, origin, 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await r.json();
+  assert.equal(r.status, status, path + ': ' + JSON.stringify(data).slice(0, 200));
+  return data;
+};
+const account = async (
+  role,
+  email = role + '@example.invalid',
+  password = 'only-testing',
+  action = 'register',
+) => {
+  const r = await fetch(root + 'auth/' + action, {
+    method: 'POST',
+    headers: { origin, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ role, email, password, name: role }),
+  });
+  assert.ok(r.ok, await r.clone().text());
+  return { ...(await r.json()), cookie: r.headers.get('set-cookie').split(';')[0] };
+};
+async function test() {
+  for (let n = 0; n < 50; n++) {
+    if (
+      await fetch(root + 'health')
+        .then((r) => r.ok)
+        .catch(() => false)
+    )
+      break;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  const a = await account('customer'),
+    b = await account('org'),
+    c = await account('free'),
+    admin = await account('admin', process.env.ADMIN_EMAIL, process.env.ADMIN_PASSWORD, 'login');
+  await init();
+  const item = await call(
+    'listings',
+    b.cookie,
+    { kind: 'Бүтээгдэхүүн', title: 'Chair', cat: 1, price: 50, loc: 'UB', description: 'Oak' },
+    201,
+  );
+  assert.equal((await call('listings?search=oak&limit=1')).length, 1);
+  assert.equal((await call('listings?offset=1')).length, 0);
+  assert.equal((await call('favorites', a.cookie, { kind: 'product', item: item.id })).length, 1);
+  assert.equal((await call('favorites', a.cookie, { kind: 'company', item: b.id })).length, 2);
+  assert.equal((await call('favorites', c.cookie)).length, 0);
+  const office = 'offices/' + b.id;
+  await call(office, b.cookie, { kind: 'member', uid: c.id, permissions: ['branch'] });
+  await call(office, c.cookie, { kind: 'branch', name: 'UB', detail: 'One' });
+  await call(office, c.cookie, { kind: 'client', name: 'no', detail: 'no' }, 403);
+  assert.equal((await call(office, c.cookie)).analytics, null);
+  await call(office, b.cookie, { kind: 'member', uid: c.id, remove: true });
+  await call(office, c.cookie, null, 403);
+  const order = await call(
+    'orders',
+    a.cookie,
+    { type: 'direct', listing_id: item.id, loc: 'UB', budget: 1000, title: 'Order', description: 'test' },
+    201,
+  );
+  const path = 'orders/' + order.id,
+    chat = path + '/messages';
+  const attach = await call('media', a.cookie, {
+    data: Buffer.from('%PDF-1.4').toString('base64'),
+    name: 'doc.pdf',
+  });
+  const client = (x, y) =>
+    new WebSocket(root.replace('http', 'ws') + 'live?order=' + order.id + '&peer=' + y.id, {
+      headers: { origin, cookie: x.cookie },
+      handshakeTimeout: 5000,
+    });
+  const wa = client(a, b);
+  await once(wa, 'open');
+  const wb = client(b, a);
+  await once(wb, 'open');
+  const event = (ws, name) =>
+    new Promise((ok, no) => {
+      const timeout = setTimeout(() => no(Error('Missing event ' + name)), 4000);
+      function receive(data) {
+        if (String(data) === name) {
+          clearTimeout(timeout);
+          ws.off('message', receive);
+          ok();
+        }
+      }
+      ws.on('message', receive);
+    });
+  const typing = event(wb, 'typing');
+  wa.send('typing');
+  await typing;
+  const sent = event(wb, 'message');
+  const msg = await call(chat, a.cookie, { peer: b.id, file: attach.id });
+  await sent;
+  const read = event(wa, 'read');
+  await call(chat + '?peer=' + a.id, b.cookie);
+  await read;
+  assert.ok((await call(chat + '?peer=' + b.id, a.cookie)).items[0].read_at);
+  assert.equal((await fetch(root + 'media/' + attach.id, { headers: { cookie: b.cookie } })).status, 200);
+  assert.equal((await fetch(root + 'media/' + attach.id, { headers: { cookie: c.cookie } })).status, 403);
+  await call('moderation', b.cookie, { message: msg.id, reason: 'Spam' });
+  await call('moderation', b.cookie, { peer: a.id, block: true });
+  await call(chat, a.cookie, { peer: b.id, body: 'x' }, 403);
+  wa.close();
+  wb.close();
+  await call('console/reports', c.cookie, null, 403);
+  for (const view of [
+    'dashboard',
+    'companies',
+    'users',
+    'products',
+    'categories',
+    'projects',
+    'tenders',
+    'payments',
+    'reviews',
+    'reports',
+    'banner',
+    'cms',
+    'analytics',
+    'audit',
+    'settings',
+  ])
+    await call('console/' + view, admin.cookie);
+  await call('console/settings', admin.cookie, { id: 'premium', value: 500 });
+  const promo = await call('billing', b.cookie, { plan: 'premium' });
+  const pay = async (i, x) => {
+    await call('billing/' + i.id, x.cookie, { action: 'pay', gateway: 'qpay' });
+    await Promise.all([call('settle/' + i.id), call('settle/' + i.id)]);
+  };
+  await pay(promo, b);
+  assert.ok((await call('providers/' + b.id)).premium);
+  const quote = await call(path + '/quotes', b.cookie, { price: 1000, days: 3, description: 'ok' }, 201);
+  await call(path + '/accept', a.cookie, { quote_id: quote.id, version: quote.version }, 201);
+  const update = async (x, action, fields = {}, status = 200) => {
+    const project = 'projects/' + order.id;
+    const { version } = (await call(project, x.cookie)).project;
+    return call(project, x.cookie, { version, action, ...fields }, status, 'PATCH');
+  };
+  const terms = {
+    scope: 'Test',
+    start: '2026-01-01',
+    days: 7,
+    warranty_months: 6,
+    payment_terms: 'Transfer',
+  };
+  await update(b, 'terms', {
+    terms,
+    milestones: [{ title: 'Paint', start: terms.start, due: '2026-01-04', weight: 100 }],
+  });
+  await update(a, 'agree');
+  await update(b, 'agree');
+  const contract = 'contracts/' + order.id;
+  const { digest } = await call(contract, a.cookie);
+  await call(contract, c.cookie, null, 403);
+  await call(contract, a.cookie, { digest, consent: true, signer: a.name });
+  assert.equal((await call(contract, b.cookie)).signatures.length, 1);
+  const invoice = await call('billing', b.cookie, { stage: 'advance', order: order.id, amount: 700 });
+  await update(a, 'payment_record', { amount: 400, note: 'Transfer' }, 409);
+  await call('billing/' + invoice.id, c.cookie, { action: 'pay', gateway: 'qpay' }, 403);
+  await pay(invoice, a);
+  assert.equal((await call('projects/' + order.id, b.cookie)).project.payments.length, 1);
+  await call('billing/' + invoice.id, a.cookie, { action: 'request' });
+  await call('billing/' + invoice.id, admin.cookie, { action: 'refund' });
+  assert.equal((await call('projects/' + order.id, b.cookie)).project.payments[0].status, 'refunded');
+  await call('auth/code', c.cookie, { purpose: 'verify' });
+  assert.equal((await call('auth/redeem', c.cookie, { purpose: 'verify', code })).verified_email, true);
+  await call('auth/redeem', c.cookie, { purpose: 'verify', code }, 400);
+  const reset = { purpose: 'reset', address: c.email };
+  await call('auth/code', '', reset);
+  await call('auth/redeem', '', { ...reset, code, password: 'reset-example' });
+  await call('auth/me', c.cookie, null, 401);
+  const d = await account('free', c.email, 'reset-example', 'login');
+  await call(
+    'account',
+    d.cookie,
+    { action: 'remove', password: 'reset-example', confirm: 'УСТГАХ' },
+    200,
+    'PATCH',
+  );
+  await call('auth/me', d.cookie, null, 401);
+  console.log('Platform integration passed');
+}
+test()
+  .then(() => process.exit(0))
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });

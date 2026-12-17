@@ -1,4 +1,6 @@
 'use client';
+import {Favorite} from './Member';
+import {Lead} from './Office';
 import {useState,useEffect} from 'react';
 import Link from 'next/link';
 import {api,categories} from '../lib/api';
@@ -7,7 +9,7 @@ import {PublicReviews} from './CustomerTools';
 import {MarketPromotions} from './Marketplace';
 
 const availabilityLabels={available:'Ажил авах боломжтой',busy:'Одоогоор завгүй',unspecified:'Ажил авах төлөв тодорхойгүй'};
-const roleLabel=p=>p.role==='org'?'Байгууллага':'Бие даасан мэргэжилтэн';
+const roleLabel=p=>p.premium?"Premium байгууллага":p.role==='org'?'Байгууллага':'Бие даасан мэргэжилтэн';
 const validLink=value=>{try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:null}catch{return null}};
 function ProviderMark({provider}){
  const [failed,fail]=useState(false);
@@ -17,10 +19,10 @@ function Availability({provider}){return <span className={'provider-availability
 function ProviderCard({provider:p}){
  return <article className="provider-card">
   <div className="provider-card-top"><ProviderMark provider={p}/><div className="provider-card-identity"><span className="provider-role">{roleLabel(p)}</span><h3><Link href={'/providers/'+p.id}>{p.name}</Link></h3>{p.verified&&<span className="provider-verified">✓ Баталгаажсан</span>}</div></div>
-  <Metrics p={p}/><p className="provider-card-bio">{p.bio||'Дэлгэрэнгүй танилцуулга хараахан оруулаагүй.'}</p>
+  <Metrics p={p}/><Favorite item={p.id} kind="company"/>{p.leads&&user?.role==="customer"&&<Lead id={p.id}/>}<p className="provider-card-bio">{p.bio||'Дэлгэрэнгүй танилцуулга хараахан оруулаагүй.'}</p>
   <div className="provider-tags">{p.categories.slice(0,3).map(cat=><span key={cat}>{categories[cat]}</span>)}{p.categories.length>3&&<span>+{p.categories.length-3}</span>}</div>
   <div className="provider-card-metrics"><span><b>{p.listing_count}</b> санал</span><span><b>{p.portfolio_count}</b> портфолио</span>{p.experience_years!=null&&<span><b>{p.experience_years}</b> жил</span>}</div>
-  <p className="provider-location">{p.locations.join(' · ')||'Байршил оруулаагүй'}</p><Availability provider={p}/>
+  <p className="provider-location">{p.locations.join(' · ')||'Байршил оруулаагүй'}</p><Availability provider={p}/>{p.sponsor&&<span className="tag">{p.promoted_title||'Онцлох портфолио'} · Сурталчилгаа</span>}
   <div className="provider-card-actions"><ButtonLink href={'/providers/'+p.id}>Профайл үзэх →</ButtonLink><Link className="link" href={'/compare?mode=providers&ids='+p.id}>Харьцуулах</Link></div>
  </article>;
 }
@@ -58,15 +60,15 @@ export function Providers({providers=[]}){
  </section>;
 }
 export function Provider({provider:p,user}){
- const [tab,setTab]=useState('about');
+ const [tab,setTab]=useState(p.sponsor?'portfolio':'about');
  const tabs=[['about','Танилцуулга'],['portfolio','Хийсэн ажлууд'],['services','Үйлчилгээ, хийх ажил'],['contact','Холбоо барих']];
  const categoriesUsed=[...new Set(p.listings.map(l=>l.cat))];
  const canEdit=user?.id===p.id,canRequest=!user||user.role==='customer';
  return <section className="provider-detail">
   <Link className="link provider-back" href="/providers">← Бүх гүйцэтгэгчид</Link>
   {p.studio?.cover&&<img className="studio-cover" src={p.studio.cover} referrerPolicy="no-referrer" alt="" onError={e=>e.target.hidden=true}/>}
-  <Metrics p={p}/>
-  <div className="provider-profile-hero"><div className="provider-profile-identity"><ProviderMark provider={p}/><div><span className="provider-role">{roleLabel(p)}</span><h1>{p.name}</h1><Availability provider={p}/>{p.verified&&<p className="provider-verified">✓ Баталгаажсан бүртгэл</p>}</div></div><div className="provider-profile-actions">{canEdit?<ButtonLink href="/profile">Профайл засах</ButtonLink>:canRequest?<ButtonLink href={'/orders/new?provider='+p.id}>Ажлын хүсэлт илгээх →</ButtonLink>:null}<button type="button" className="btn secondary" onClick={()=>setTab('contact')}>Холбоо барих</button></div></div>
+  <Metrics p={p}/><Favorite item={p.id} kind="company"/>{p.leads&&user?.role==="customer"&&<Lead id={p.id}/>}
+  <div className="provider-profile-hero"><div className="provider-profile-identity"><ProviderMark provider={p}/><div><span className="provider-role">{roleLabel(p)}</span><h1>{p.name}</h1><Availability provider={p}/>{p.sponsor&&<span className="tag">{p.promoted_title||'Онцлох портфолио'} · Сурталчилгаа</span>}{p.verified&&<p className="provider-verified">✓ Баталгаажсан бүртгэл</p>}</div></div><div className="provider-profile-actions">{canEdit?<ButtonLink href="/profile">Профайл засах</ButtonLink>:canRequest?<ButtonLink href={'/orders/new?provider='+p.id}>Ажлын хүсэлт илгээх →</ButtonLink>:null}<button type="button" className="btn secondary" onClick={()=>setTab('contact')}>Холбоо барих</button></div></div>
   <div className="provider-profile-stats"><div><b>{p.experience_years==null?'—':p.experience_years+' жил'}</b><span>Туршлага</span></div><div><b>{p.portfolio.length}</b><span>Нийтэлсэн портфолио</span></div><div><b>{p.listings.length}</b><span>Идэвхтэй санал</span></div><div><b>{p.location||'—'}</b><span>Байршил</span></div></div>
   <nav className="provider-tabs" aria-label="Гүйцэтгэгчийн мэдээлэл">{tabs.map(([id,label])=><button key={id} className={'navbtn '+(tab===id?'active':'')} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</nav>
   <div className="provider-tab-content">
