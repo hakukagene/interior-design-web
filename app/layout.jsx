@@ -22,3 +22,4 @@ import './comparison.css';
 import './tender.css';
 
 import './operations.css';
+import './hub.css';

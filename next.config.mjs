@@ -1,6 +1,9 @@
 import {networkInterfaces} from 'node:os';
 
-const ownAddresses=Object.values(networkInterfaces()).flat().filter(a=>a.family==='IPv4').map(a=>a.address);
+let interfaces={};
+try{interfaces=networkInterfaces()}catch{// Isolated builds have no LAN adapters.
+}
+const ownAddresses=Object.values(interfaces).flat().filter(a=>a.family==='IPv4').map(a=>a.address);
 const nextConfig = {
  // Dev only: the dev server allows localhost by default. Also allow home-network addresses and every
  // address of this computer. `next dev` may print a virtual adapter's address (Hyper-V, WSL) as its

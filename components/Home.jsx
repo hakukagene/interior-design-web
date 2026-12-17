@@ -90,7 +90,7 @@ export function Inspiration(){
  const ideas=[{asset:'furniture',art:2,title:'Тавилга ба орон зай',href:'/marketplace?cat=2'},{asset:'materials',art:3,title:'Өнгө ба материал',href:'/marketplace?cat=3'},{asset:'design',art:0,title:'Зохион байгуулалт',href:'/marketplace?cat=0'}];
  return <div className="inspiration-page"><p className="market-kicker">INTERIOR CONNECTION</p><h1>Интерьерийн санаа</h1><p>Орон зайн шийдлүүдийг судалж, тохирох үйлчилгээтэй танилцаарай.</p><div className="inspiration-grid">{ideas.map(idea=><article className="card" key={idea.asset}><div className="inspiration-art"><ShowcaseImage id={idea.asset} index={idea.art}/></div><div className="card-body"><h2>{idea.title}</h2><Link className="btn" href={idea.href}>Холбогдох үйлчилгээ ↗</Link></div></article>)}</div><p className="muted">Зургууд нь жишиг дүрслэл бөгөөд гүйцэтгэгчийн баталгаажсан бүтээл биш.</p></div>;
 }
-export default function Home({user,items=[],loading=false,loadError=false}){
+export default function Home({headline,user,items=[],loading=false,loadError=false}){
  const router=useRouter(),root=useRef(null),active=useChapterMotion(root);
  const [guideActive,setGuideActive]=useState(false);
  const navItems=[{id:'home',title:'Нүүр'},...sections];
@@ -101,7 +101,7 @@ export default function Home({user,items=[],loading=false,loadError=false}){
    <div className="landing-content">
      <div className="landing-copy">
        <p className="landing-kicker">INTERIOR CONNECTION</p>
-       <h1 id="landing-heading">Таны хүссэн <br className="desktop-break"/><em>орон зай</em> эндээс эхэлнэ.</h1>
+       <h1 id="landing-heading">{headline||<>Таны хүссэн <br className="desktop-break"/><em>орон зай</em> эндээс эхэлнэ.</>}</h1>
        <p className="landing-description">Засварын төсвөө тооцоолж, гүйцэтгэгчээ сонгоод ажлын явцаа нэг дор хянаарай.</p>
        <div className="showcase-actions">
         <Link className="btn showcase-primary" href="/planner">Төсөв тооцоолох <span aria-hidden="true">→</span></Link>

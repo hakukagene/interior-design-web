@@ -1,4 +1,5 @@
 'use client';
+import {Picture} from './Member';
 import {useState,useEffect} from 'react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
@@ -10,7 +11,7 @@ export function ListingForm({item}){
  const info=item?.details||{};
  const fields=kind==='Бүтээгдэхүүн'?{warranty:'Баталгаа',duration:'Нийлүүлэх хугацаа (жишээ нь 3 өдөр)',colors:'Өнгө',sizes:'Хэмжээ',materials:'Материал',delivery:'Хүргэлтийн нөхцөл'}:kind==='Түрээс'?{deposit:'Барьцаа',availability:'Сул хугацаа',delivery:'Хүргэлт'}:{experience:'Туршлага',duration:'Гүйцэтгэх хугацаа',warranty:'Баталгаа'};
  const router=useRouter();return <><Heading title={item?'Үйлчилгээ / бүтээгдэхүүн засах':'Шинэ үйлчилгээ / бүтээгдэхүүн'}/><div className="panel"><AsyncForm label={item?'Өөрчлөлт хадгалах':'Нийтлэх'} onSave={async v=>{await api(item?'/listings/'+item.id:'/listings',{method:item?'PATCH':'POST',body:v});router.push('/dashboard/listings')}}><Field label="Нэр" name="title" defaultValue={item?.title}/><CategoryField defaultValue={item?.cat}/><label>Төрөл<select name="kind" value={kind} onChange={e=>setKind(e.target.value)}>{kinds.map(k=><option key={k}>{k}</option>)}</select></label><div className="form-grid"><Field label="Үнэ (₮)" name="price" type="number" min={0} max={2000000000} defaultValue={item?.price}/><Field label="Үнийн нэгж" name="unit" required={false} defaultValue={item?.unit}/></div><Field label="Байршил" name="loc" defaultValue={item?.loc}/>
- <Field label="Зургийн HTTPS холбоосууд · мөр бүрт нэг, дээд тал нь 6" type="textarea" max={4000} name="images" required={false} defaultValue={info.images?.join('\n')}/>
+ <Picture onSave={(f,input)=>{const box=input.form.elements.images;box.value=[box.value,f.url].filter(Boolean).join('\n')}}/><Field label="Зургийн HTTPS холбоосууд · мөр бүрт нэг, дээд тал нь 6" type="textarea" max={4000} name="images" required={false} defaultValue={info.images?.join('\n')}/>
  <div className="form-grid">
  <Field name="original" type="number" min={1} label="Хямдралын өмнөх үнэ (₮)" defaultValue={info.original} required={false}/>
  {kind==='Бүтээгдэхүүн'&&<Field name="stock" type="number" min={0} label="Үлдэгдэл" defaultValue={info.stock} required={false}/>}
