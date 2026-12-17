@@ -139,3 +139,8 @@ CREATE TABLE IF NOT EXISTS tender_alerts (
  recipient_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,body text NOT NULL,created_at timestamptz DEFAULT now(),seen boolean DEFAULT false
 );
 CREATE INDEX IF NOT EXISTS tender_alerts_by_user ON tender_alerts(recipient_id,created_at DESC);
+
+CREATE TABLE IF NOT EXISTS project_photos (
+ id uuid PRIMARY KEY, order_id uuid NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+ mime text NOT NULL, content bytea NOT NULL
+);

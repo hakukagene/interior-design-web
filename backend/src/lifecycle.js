@@ -49,8 +49,8 @@ function createLifecycle({q,one,tx,user,origin,fail,str,num,uuid}){
   return {o,role};
  }
  async function workspace(o,db){
-  const offer=await one('SELECT days FROM quotes WHERE order_id=$1 AND provider_id=$2',[o.id,o.selected_id],db);
-  const fresh={version:0,status:'planning',terms:{scope:o.description,days:offer?.days||30,start:'',warranty_months:0,payment_terms:''},approvals:{customer:false,provider:false},milestones:[],payments:[],tickets:[],review:null,completed_at:null,completion_note:'',events:[]};
+  const offer=await one('SELECT days,warranty_months FROM quotes WHERE order_id=$1 AND provider_id=$2',[o.id,o.selected_id],db);
+  const fresh={version:0,status:'planning',terms:{scope:o.description,days:offer?.days||30,start:'',warranty_months:offer?.warranty_months??0,payment_terms:''},approvals:{customer:false,provider:false},milestones:[],payments:[],tickets:[],review:null,completed_at:null,completion_note:'',events:[]};
   await db.query('INSERT INTO project_workspaces(order_id,data) VALUES($1,$2::jsonb) ON CONFLICT(order_id) DO NOTHING',[o.id,JSON.stringify(fresh)]);
   return (await one('SELECT data FROM project_workspaces WHERE order_id=$1 FOR UPDATE',[o.id],db)).data;
  }
@@ -63,22 +63,67 @@ function createLifecycle({q,one,tx,user,origin,fail,str,num,uuid}){
    case 'terms':{
     need(p.status==='planning','Баталсан төлөвлөгөөг өөрчлөх боломжгүй');
     if(!Array.isArray(b.milestones)||!b.milestones.length||b.milestones.length>20)fail(400,'1–20 үе шат оруулна уу');
-    const milestones=b.milestones.map(x=>({id:randomUUID(),title:str(x.title,'Үе шат',200),due:date(x.due),weight:num(x.weight,'Жин',1,100),status:'pending',report:'',evidence:'',feedback:''}));
+    const milestones=b.milestones.map(x=>({id:randomUUID(),title:str(x.title,'Үе шат',200),start:date(x.start||b.terms?.start),due:date(x.due),weight:num(x.weight,'Жин',1,100),status:'pending',report:'',evidence:'',feedback:''}));
     need(milestones.reduce((s,m)=>s+m.weight,0)===100,'Үе шатны жингийн нийлбэр 100% байх ёстой');
     const start=date(b.terms?.start),days=num(b.terms?.days,'Хугацаа',1,3650);
     const end=new Date(start+'T00:00:00Z');end.setUTCDate(end.getUTCDate()+days-1);
-    need(milestones.every(m=>m.due>=start&&m.due<=end.toISOString().slice(0,10)),'Үе шат тохирсон хугацаанд багтах ёстой');
-    p.terms={scope:str(b.terms?.scope,'Ажлын хүрээ',6000),start,days,warranty_months:num(b.terms?.warranty_months,'Баталгаа',0,120),payment_terms:str(b.terms?.payment_terms,'Төлбөрийн нөхцөл',4000)};
+    need(milestones.every(m=>m.start>=start&&m.due>=m.start&&m.due<=end.toISOString().slice(0,10)),'Үе шат тохирсон хугацаанд багтах ёстой');
+    p.revisions??=[];
+    if(p.milestones.length)p.revisions.unshift({terms:p.terms,milestones:p.milestones,approvals:p.approvals,at:now(),by:role});
+    p.terms={scope:str(b.terms?.scope,'Ажлын хүрээ',6000),start,days,warranty_months:num(b.terms?.warranty_months,'Баталгаа',0,1200),payment_terms:str(b.terms?.payment_terms,'Төлбөрийн нөхцөл',4000)};
     p.milestones=milestones;p.approvals={customer:false,provider:false};break;
    }
    case 'agree':need(p.status==='planning'&&p.milestones.length,'Эхлээд төлөвлөгөө бэлтгэнэ үү');need(!p.approvals[role],'Өмнө нь баталсан');p.approvals[role]=true;if(p.approvals.customer&&p.approvals.provider)p.status='active';break;
+   case 'assign':{
+    allow(provider);active();const m=lookup(p.milestones);
+    need(m.status!=='approved','Үе шат батлагдсан');
+    m.assignee=text(b.assignee,'Хариуцагч',100);break;
+   }
+   case 'begin':{
+    allow(provider);active();const m=lookup(p.milestones);
+    need(m.status==='pending'&&!m.started,'Эхлэх боломжгүй');
+    m.started=now();break;
+   }
+   case 'daily':{
+    allow(provider);active();const m=lookup(p.milestones);
+    const day=date(b.day);
+    need(day>=p.terms.start&&day<=new Date(Date.now()+28800000).toISOString().slice(0,10),'Тайлангийн өдрөө шалгана уу');
+    p.journal??=[];need(p.journal.length<1000,'Тайлангийн хязгаар');
+    p.journal.unshift({id:randomUUID(),day,stage:m.id,note:str(b.note,'Тайлан',3000),photo:b.photo?randomUUID():null,at:now()});break;
+   }
+   case 'expense':{
+    allow(provider);active();const m=lookup(p.milestones);
+    p.costs??=[];need(p.costs.length<2000,'Зардлын хязгаар');
+    const quantity=Number(b.quantity);
+    need(quantity>0&&quantity<=1000000&&Math.abs(quantity*100-Math.round(quantity*100))<0.000001,'Тоо хэмжээг шалгана уу');
+    const rate=num(b.rate,'Нэгж үнэ'),amount=Math.round(Math.round(quantity*100)*rate/100);
+    need(amount<=2000000000,'Нэг мөрийн дүн хэтэрсэн');
+    need(['material','labor','other'].includes(b.kind),'Төрөл сонгоно уу');
+    p.costs.unshift({id:randomUUID(),stage:m.id,title:str(b.title,'Нэр'),kind:b.kind,quantity,unit:str(b.unit,'Нэгж',25),rate,amount,at:now()});break;
+   }
+   case 'void_cost':{
+    allow(provider);active();const c=lookup(p.costs||[]);need(!c.void,'Цуцалсан мөр');c.void=now();break;
+   }
+   case 'dispute':{
+    p.disputes??=[];need(p.disputes.length<100,'Маргааны хязгаар');
+    p.disputes.unshift({id:randomUUID(),by:role,at:now(),note:str(b.note,'Асуудал',2000),proposals:[]});break;
+   }
+   case 'propose':{
+    const d=lookup(p.disputes||[]);need(!d.closed&&d.proposals.length<50,'Санал авах боломжгүй');
+    d.proposals.unshift({by:role,note:str(b.note,'Шийдэл',2000),at:now()});break;
+   }
+   case 'settle':{
+    const d=lookup(p.disputes||[]);
+    need(!d.closed&&d.proposals.length>0,'Шийдэл сонгоно уу');
+    allow(d.proposals[0].by!==role);d.closed=now();break;
+   }
    case 'submit':{allow(provider);active();const m=lookup(p.milestones);need(['pending','revision'].includes(m.status),'Үе шат илгээх боломжгүй');m.report=str(b.note,'Тайлан',4000);m.evidence=url(b.url);m.status='submitted';break}
    case 'approve':case 'revise':{allow(customer);active();const m=lookup(p.milestones);need(m.status==='submitted','Шалгуулахаар илгээсэн үе шат биш');m.feedback=a==='revise'?str(b.note,'Засварын шаардлага',4000):text(b.note,'Тайлбар');m.status=a==='approve'?'approved':'revision';break}
    case 'reopen':{allow(customer);active();const m=lookup(p.milestones);need(m.status==='approved','Батлагдсан үе шат биш');m.status='revision';m.feedback=str(b.note,'Засварын шаардлага',4000);break}
    case 'payment_record':{allow(customer);need(p.status!=='planning','Эхлээд нөхцөлөө батална уу');need(p.payments.length<100,'Бүртгэлийн хязгаар');const amount=num(b.amount,'Дүн',1,2000000000);need(p.payments.filter(x=>x.status!=='rejected').reduce((s,x)=>s+x.amount,0)+amount<=o.agreed_price,'Тохирсон үнээс хэтэрсэн');p.payments.push({id:randomUUID(),amount,note:str(b.note,'Тайлбар',1000),status:'pending',at:now()});break}
    case 'payment_confirm':case 'payment_reject':{allow(provider);const x=lookup(p.payments);need(x.status==='pending','Шийдвэрлэсэн бүртгэл');x.status=a==='payment_confirm'?'confirmed':'rejected';break}
    case 'finish_request':allow(provider);active();need(p.milestones.length&&p.milestones.every(m=>m.status==='approved'),'Бүх үе шат батлагдах ёстой');p.completion_note=str(b.note,'Хүлээлгэн өгөх тайлан',4000);p.status='inspection';break;
-   case 'finish_approve':allow(customer);need(p.status==='inspection','Хүлээлгэн өгөх хүсэлт байхгүй');need(b.quality===true&&b.scope===true&&b.handover===true,'Шалгах нөхцөлүүдийг батална уу');p.status='completed';p.completed_at=now();break;
+   case 'finish_approve':allow(customer);need(!p.disputes?.some(d=>!d.closed),'Нээлттэй маргаанаа эхлээд шийдвэрлэнэ үү');need(p.status==='inspection','Хүлээлгэн өгөх хүсэлт байхгүй');need(b.quality===true&&b.scope===true&&b.handover===true,'Шалгах нөхцөлүүдийг батална уу');p.status='completed';p.completed_at=now();break;
    case 'finish_reject':allow(customer);need(p.status==='inspection','Хүсэлт байхгүй');p.status='active';p.completion_note=str(b.note,'Засах шаардлага',4000);break;
    case 'ticket':allow(customer);need(p.status==='completed','Ажил хүлээн авсны дараа хүсэлт гаргана');need(p.tickets.length<50,'Хүсэлтийн хязгаар');p.tickets.push({id:randomUUID(),title:str(b.title,'Асуудал'),description:str(b.note,'Тайлбар',4000),url:url(b.url),status:'open',response:'',at:now()});break;
    case 'ticket_resolve':{allow(provider);const x=lookup(p.tickets);need(x.status==='open','Нээлттэй хүсэлт биш');x.response=str(b.note,'Шийдвэрийн тайлбар',4000);x.status='resolved';break}
@@ -116,9 +161,24 @@ function createLifecycle({q,one,tx,user,origin,fail,str,num,uuid}){
   },
 
   async getProject(req){return tx(async db=>{const {o,role}=await party(req,db);return {project:await workspace(o,db),role,price:o.agreed_price}})},
-  async changeProject(req){origin(req);return tx(async db=>{const {o,role}=await party(req,db);const p=await workspace(o,db);need(req.body?.version===p.version,'Мэдээлэл өөрчлөгдсөн. Дахин уншина уу');transition(p,o,role,req.body||{});await db.query('UPDATE project_workspaces SET data=$2::jsonb,updated_at=now() WHERE order_id=$1',[o.id,JSON.stringify(p)]);return {project:p,role,price:o.agreed_price}})},
+  async projectPhoto(req){return tx(async db=>{
+   const {o}=await party(req,db);
+   const r=await one('SELECT mime,content FROM project_photos WHERE order_id=$1 AND id=$2',[o.id,uuid(req.params.photo)],db);
+   if(!r)fail(404,'Зураг олдсонгүй');
+   return {src:'data:'+r.mime+';base64,'+r.content.toString('base64')};
+  })},
+  async changeProject(req){origin(req);return tx(async db=>{const {o,role}=await party(req,db);const p=await workspace(o,db);need(req.body?.version===p.version,'Мэдээлэл өөрчлөгдсөн. Дахин уншина уу');transition(p,o,role,req.body||{});
+   if(req.body.action==='daily'&&req.body.photo){
+    const bytes=Buffer.from(str(req.body.photo,'Зураг',5700000),'base64');
+    const sig=bytes.toString('hex',0,8);
+    const mime=sig.startsWith('ffd8ff')?'image/jpeg':sig==='89504e470d0a1a0a'?'image/png':null;
+    if(!mime||bytes.length>4194304)fail(400,'4 МБ хүртэл JPG эсвэл PNG зураг оруулна уу');
+    await db.query('INSERT INTO project_photos VALUES($1,$2,$3,$4)',[p.journal[0].photo,o.id,mime,bytes]);
+   }
+   await db.query('UPDATE project_workspaces SET data=$2::jsonb,updated_at=now() WHERE order_id=$1',[o.id,JSON.stringify(p)]);return {project:p,role,price:o.agreed_price}})},
   async publicReviews(req){const rows=(await q("SELECT w.data->'review' AS review FROM project_workspaces w JOIN orders o ON o.id=w.order_id WHERE o.selected_id=$1 AND w.data->>'status'='completed' AND jsonb_typeof(w.data->'review')='object' ORDER BY w.updated_at DESC",[uuid(req.params.id)])).rows.map(r=>r.review);return {count:rows.length,average:rows.length?rows.reduce((s,r)=>s+r.rating,0)/rows.length:null,reviews:rows.slice(0,50)}}
  };
 }
 module.exports={createLifecycle};
+
 

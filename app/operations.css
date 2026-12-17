@@ -1,0 +1,23 @@
+.project-manager .work-tabs{display:flex;flex-wrap:wrap;gap:6px}
+.project-manager .stage-edit{grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))}
+.ops{min-width:0;max-width:100%;overflow-wrap:anywhere;margin:16px 0;color:#183855}
+.ops article{border:1px solid #d5e3ef;padding:16px;border-radius:14px;background:white;margin:12px 0}
+.ops p{margin:10px 0;white-space:pre-line}
+.ops img{display:block;max-width:100%;max-height:520px;border-radius:12px;margin:12px auto}
+.ops summary,.op-month button{cursor:pointer}
+.op-warning{background:#fff2df;color:#813a13;border:1px solid #eecba3;padding:12px;border-radius:12px;cursor:pointer;margin:10px 6px 10px 0;overflow-wrap:anywhere;max-width:100%}
+.op-scroll,.op-board{max-width:100%;overflow:auto;padding:12px 0}
+.op-gantt{min-width:490px}
+.op-track{background:#e2edf6;border-radius:8px;overflow:hidden;margin:12px 0}
+.op-track div{height:15px;border-radius:8px}
+.op-late{color:#aa3a13;font-weight:bold}
+.op-month{min-width:610px}
+.op-month button{border:1px solid #caddef;border-radius:10px;background:#f5faff;color:#164d82;padding:10px}
+.op-days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px}
+.op-days>div,.op-days>b{padding:8px;background:#eef5fc;border-radius:8px}
+.op-days>div{min-height:74px}
+.op-days small{display:block;margin-top:4px}
+.op-days .current{box-shadow:inset 0 0 0 2px #205ea5}
+.op-board{display:grid;grid-template-columns:repeat(5,minmax(190px,1fr));gap:12px}
+.op-board section{background:#edf4fb;padding:12px;border-radius:14px}
+.op-board .link{display:block;margin-top:10px}

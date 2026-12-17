@@ -112,11 +112,23 @@ try {
   await page.goto('http://localhost:3000/orders/demo');
   await page.locator('.td-report').waitFor();
   assert.deepEqual(await page.locator('.td-report tbody b').allTextContents(),['100.00','75.00']);
+  const activeProject={version:1,status:'active',terms:{start:'2024-01-01',days:8,warranty_months:12},milestones:[{id:'m',title:'Stage',start:'2024-01-02',due:'2024-01-08',status:'pending',weight:100}],approvals:{provider:true,customer:true},payments:[],tickets:[],events:[],costs:[{id:'c',kind:'material',title:'Paint',quantity:2,unit:'L',amount:1200,rate:600}]};
+  await page.route('**/api/orders/selected',route=>route.fulfill({json:{...auction,id:'selected',status:'selected',selected_id:'studio',agreed_price:5000}}));
+  await page.route('**/api/projects/selected',route=>route.fulfill({json:{project:activeProject,price:5000,role:'customer'}}));
+  await page.goto('http://localhost:3000/orders/selected?tab=board');
+  await page.locator('.op-gantt').waitFor();
+  await page.locator('.ops').getByText('Календарь',{exact:true}).click();
+  await page.locator('.op-days').waitFor();
+  await page.locator('.ops').getByText('Канбан',{exact:true}).click();
+  assert.equal(await page.locator('.op-board article').count(),1);
+  await page.locator('#project nav').getByText('Зардал',{exact:true}).click();
+  await page.locator('.ops article').getByText(/Paint/).waitFor();
   await page.close();
  }
 } finally {await browser.close()}
 assert.deepEqual(failures,[]);
 console.log('Browser smoke checks passed');
+
 
 
 
