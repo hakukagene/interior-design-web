@@ -147,7 +147,7 @@ module.exports = ({ q, one, tx, user, origin, fail, str, uuid, loginSession, pub
     const u =
       (await one('SELECT * FROM users WHERE google_id=$1', [data.sub])) ||
       (await one(
-        `INSERT INTO users(google_id,email,name,password_hash,role,verified_email) VALUES($1,$2,$3,'!','customer') ON CONFLICT DO NOTHING RETURNING *`,
+        `INSERT INTO users(google_id,email,name,password_hash,role,verified_email) VALUES($1,$2,$3,'!','customer',true) ON CONFLICT DO NOTHING RETURNING *`,
         [data.sub, data.email.toLowerCase(), data.name || 'Захиалагч'],
       ));
     if (!u || u.disabled) fail(409, 'Бүртгэлтэй имэйл бол нууц үгээрээ нэвтэрнэ үү');

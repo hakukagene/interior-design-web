@@ -14,7 +14,7 @@
     "db:seed": "npm run seed -w @interior/api",
     "api:check": "npm run check -w @interior/api",
     "images:check": "node scripts/check-images.mjs",
-    "test:platform": "node backend/test/platform.cjs"
+    "test:platform": "node backend/test/gateways.cjs && node backend/test/platform.cjs"
   },
   "dependencies": {
     "next": "^16.0.10",

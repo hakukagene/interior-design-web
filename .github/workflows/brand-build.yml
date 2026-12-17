@@ -181,3 +181,7 @@ jobs:
           await update(buyer,'finish_approve',checks);
           assert.equal(project.status,'completed');
           JS
+      - name: Account, chat, contract, billing and subscription integration
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE platform_test"
+          NODE_ENV=test DATABASE_URL=postgres://postgres:ci_only@localhost:5432/platform_test npm run test:platform

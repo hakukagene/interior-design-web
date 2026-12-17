@@ -3,7 +3,11 @@ const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const WebSocket = require('ws');
 const { randomUUID } = require('node:crypto');
-if (process.env.NODE_ENV !== 'test' || !process.env.DATABASE_URL?.includes('platform_test'))
+if (
+  process.env.NODE_ENV !== 'test' ||
+  !process.env.DATABASE_URL ||
+  new URL(process.env.DATABASE_URL).pathname !== '/platform_test'
+)
   throw Error('Use a disposable platform_test database');
 const { pool, init } = require('../src/db');
 const root = 'http://127.0.0.1:4140/api/',
@@ -12,12 +16,38 @@ Object.assign(process.env, {
   WEB_ORIGIN: origin,
   PORT: '4140',
   OTP_SECRET: randomUUID(),
+  SMS_URL: 'https://sms.example.invalid',
+  SMS_TOKEN: 'demo',
+  GOOGLE_CLIENT_ID: 'test-client',
+  GOOGLE_CLIENT_SECRET: 'fake',
+  PUBLIC_ORIGIN: origin,
+  S3_BUCKET: '',
+  VAPID_PRIVATE_KEY: '',
   SMTP_URL: 'smtp://localhost',
   MAIL_FROM: 'test@example.invalid',
   ADMIN_EMAIL: 'control@test.invalid',
   ADMIN_PASSWORD: randomUUID(),
 });
 let code;
+const originalFetch = global.fetch;
+global.fetch = async (url, opts) => {
+  if (url === process.env.SMS_URL) {
+    code = JSON.parse(opts.body).text.match(/\d{6}/)[0];
+    return Response.json({ ok: true });
+  }
+  if (!String(url).startsWith(root)) throw Error('Unexpected external request');
+  return originalFetch(url, opts);
+};
+const { OAuth2Client } = require('google-auth-library');
+OAuth2Client.prototype.getToken = async () => ({ tokens: { id_token: 'fixture' } });
+OAuth2Client.prototype.verifyIdToken = async () => ({
+  getPayload: () => ({
+    sub: 'test-user',
+    email_verified: true,
+    email: 'google@example.invalid',
+    name: 'Google',
+  }),
+});
 require('nodemailer').createTransport = () => ({
   sendMail: async ({ text }) => {
     code = text.match(/\d{6}/)?.[0];
@@ -71,6 +101,29 @@ async function test() {
     c = await account('free'),
     admin = await account('admin', process.env.ADMIN_EMAIL, process.env.ADMIN_PASSWORD, 'login');
   await init();
+  const g = await fetch(root + 'auth/google', { redirect: 'manual' });
+  const cookie = g.headers.get('set-cookie').split(';')[0];
+  const state = new URL(g.headers.get('location')).searchParams.get('state');
+  const login = await fetch(root + 'auth/google/callback?code=fixture&state=' + state, {
+    redirect: 'manual',
+    headers: { cookie },
+  });
+  assert.equal(login.status, 302);
+  assert.ok(login.headers.get('set-cookie').includes('ic_session='));
+  const mobile = { address: '+97600000000', purpose: 'phone' };
+  await call('auth/code', '', mobile);
+  await call('auth/code', '', mobile, 429);
+  const phone = await call('auth/redeem', '', { ...mobile, code });
+  assert.equal(phone.phone, mobile.address);
+  await call('auth/redeem', '', { ...mobile, code }, 400);
+  const picture = await call('media', a.cookie, {
+    name: 'pic.png',
+    public: true,
+    data: Buffer.from('89504e470d0a1a0a', 'hex').toString('base64'),
+  });
+  const avatar = await call('account', a.cookie, { action: 'avatar', id: picture.id }, 200, 'PATCH');
+  assert.equal(avatar.avatar, picture.url);
+  await call('account', b.cookie, { action: 'avatar', id: picture.id }, 403, 'PATCH');
   const item = await call(
     'listings',
     b.cookie,
@@ -166,6 +219,31 @@ async function test() {
   };
   await pay(promo, b);
   assert.ok((await call('providers/' + b.id)).premium);
+  await call('billing/' + promo.id, b.cookie, { action: 'receipt', phone: '00000000' });
+  for (const id of ['tender', 'lead', 'analytics', 'featured', 'banner']) {
+    await call('console/settings', admin.cookie, { id, value: 500 });
+    const change = await call('billing', b.cookie, { plan: id, item: item.id });
+    await pay(change, b);
+  }
+  const catalog = await call('listings');
+  assert.ok(catalog[0].featured && catalog[0].sponsored);
+  await call('leads', a.cookie, { org: b.id, note: 'Contact me' });
+  assert.equal((await call(office, b.cookie)).leads.length, 1);
+  await call(
+    'orders',
+    a.cookie,
+    {
+      type: 'tender',
+      cat: 0,
+      loc: 'UB',
+      title: 'New opportunity',
+      budget: 100,
+      deadline: '2099-01-01',
+      description: 'Details',
+    },
+    201,
+  );
+  assert.ok((await call('notices', b.cookie)).some((n) => n.body.includes('New opportunity')));
   const quote = await call(path + '/quotes', b.cookie, { price: 1000, days: 3, description: 'ok' }, 201);
   await call(path + '/accept', a.cookie, { quote_id: quote.id, version: quote.version }, 201);
   const update = async (x, action, fields = {}, status = 200) => {
