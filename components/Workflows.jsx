@@ -53,9 +53,9 @@ function DraftPlan({plan}){
   <div className="work-card-actions"><span/><ButtonLink href="/planner">Үргэлжлүүлж нийтлэх →</ButtonLink></div>
  </article>;
 }
-function HowItWorks({project=false}){
- const steps=project?[['Хүсэлт илгээх','Үйлчилгээ эсвэл гүйцэтгэгч сонгоно.'],['Санал тохирох','Үнэ, хугацааг харьцуулж сонгоно.'],['Ажлаа хянах','Сонгосон ажлын мэдээлэл, чатыг нээнэ.']]:[['Ажлаа зарлах','Ажлын тайлбар, төсөв, хугацаа.'],['Санал хүлээн авах','Гүйцэтгэгч үнэ, хугацааны санал илгээнэ.'],['Гүйцэтгэгч сонгох','Тендер хаагдсаны дараа саналуудыг харьцуулна.']];
- return <aside className="work-guide"><h2>{project?'Төсөл хэрхэн эхлэх вэ?':'Тендер хэрхэн явагдах вэ?'}</h2>{steps.map(([t,d],i)=><div className="work-guide-step" key={t}><span>{i+1}</span><div><h3>{t}</h3><p>{d}</p></div></div>)}{!project&&<p className="work-guide-note">Энгийн үнийн саналыг хугацаа дуусахыг хүлээлгүй сонгох боломжтой. Тендерийн санал хаагдах хүртэл захиалагчид харагдахгүй.</p>}</aside>;
+function HowItWorks(){
+ const steps=[['Хүсэлт илгээх','Үйлчилгээ эсвэл гүйцэтгэгч сонгоно.'],['Санал тохирох','Үнэ, хугацааг харьцуулж сонгоно.'],['Ажлаа хянах','Сонгосон ажлын мэдээлэл, чатыг нээнэ.']];
+ return <aside className="work-guide"><h2>Төсөл хэрхэн эхлэх вэ?</h2>{steps.map(([t,d],i)=><div className="work-guide-step" key={t}><span>{i+1}</span><div><h3>{t}</h3><p>{d}</p></div></div>)}</aside>;
 }
 
 export function Projects({user,orders=[]}){
@@ -84,32 +84,7 @@ export function Projects({user,orders=[]}){
      {user.role==='customer'&&<Link href="/tenders?view=mine" className="work-secondary-link">Миний тендер, үнийн санал →</Link>}
     </>}
    </div>
-   <HowItWorks project/>
-  </div>
- </section>;
-}
-export function Tenders({items=[],orders=[],user,initialView}){
- const [view,setView]=useState(initialView==='mine'&&user?.role==='customer'?'mine':'open');
- const [kind,setKind]=useState('all'),[search,setSearch]=useState(''),[cat,setCat]=useState('');
- const mine=user?.role==='customer'?orders.filter(o=>o.owner_id===user.id&&o.type!=='direct'):[];
- const source=view==='mine'?mine:items;
- const rows=source.filter(o=>(kind==='all'||o.type===kind)&&(!cat||String(o.cat)===cat)&&(!search||[o.title,o.description,o.loc,categories[o.cat]].join(' ').toLowerCase().includes(search.trim().toLowerCase())));
- const canOpen=o=>user?.role==='admin'||['org','free'].includes(user?.role)||mine.some(m=>m.id===o.id);
- return <section className="work-page">
-  <FlowHeader title="Тендер ба үнийн санал" description="Шинэ ажил зарлах, нээлттэй ажлууд олох, гүйцэтгэгчийн санал авах.">{(!user||user.role==='customer')&&<><ButtonLink href="/rfq/new" secondary>Үнийн санал авах</ButtonLink><ButtonLink href="/tenders/new">+ Тендер зарлах</ButtonLink></>}</FlowHeader>
-  <div className="work-layout">
-   <div className="work-main">
-    <Tabs items={[[ 'open','Нээлттэй ажлууд',items.length],...(user?.role==='customer'?[['mine','Миний зарласан ажил',mine.length]]:[])]} value={view} onChange={setView}/>
-    <div className="work-filters">
-     <input type="search" aria-label="Ажил хайх" placeholder="Ажлын нэр, байршил хайх…" value={search} onChange={e=>setSearch(e.target.value)}/>
-     <select aria-label="Ажлын төрөл" value={kind} onChange={e=>setKind(e.target.value)}><option value="all">Бүх төрөл</option><option value="tender">Тендер</option><option value="rfq">Үнийн санал</option></select>
-     <select aria-label="Ангилал" value={cat} onChange={e=>setCat(e.target.value)}><option value="">Бүх ангилал</option>{categories.map((c,i)=><option key={i} value={i}>{c}</option>)}</select>
-    </div>
-    <p className="work-result-count" role="status">{rows.length} ажил</p>
-    <WorkList key={view+kind+cat+search} rows={rows} canOpen={canOpen} guest={!user} empty="Тохирох ажил олдсонгүй."/>
-   </div>
    <HowItWorks/>
   </div>
  </section>;
 }
-

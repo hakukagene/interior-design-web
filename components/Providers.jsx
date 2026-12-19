@@ -6,7 +6,6 @@ import Link from 'next/link';
 import {api,categories} from '../lib/api';
 import {Cards,ButtonLink,Empty,Heading} from './UI';
 import {PublicReviews} from './CustomerTools';
-import {MarketPromotions} from './Marketplace';
 
 const availabilityLabels={available:'Ажил авах боломжтой',busy:'Одоогоор завгүй',unspecified:'Ажил авах төлөв тодорхойгүй'};
 const roleLabel=p=>p.premium?"Premium байгууллага":p.role==='org'?'Байгууллага':'Бие даасан мэргэжилтэн';
@@ -16,49 +15,6 @@ function ProviderMark({provider}){
  if(provider.studio?.logo&&!failed)return <img className="provider-mark studio-logo" alt="" loading="lazy" src={provider.studio.logo} referrerPolicy="no-referrer" onError={()=>fail(true)}/>;
  return <span className="provider-mark" aria-hidden="true">{provider.name.trim().slice(0,2).toUpperCase()}</span>}
 function Availability({provider}){return <span className={'provider-availability '+(provider.availability||'unspecified')}><i/>{availabilityLabels[provider.availability]||availabilityLabels.unspecified}</span>}
-function ProviderCard({provider:p}){
- return <article className="provider-card">
-  <div className="provider-card-top"><ProviderMark provider={p}/><div className="provider-card-identity"><span className="provider-role">{roleLabel(p)}</span><h3><Link href={'/providers/'+p.id}>{p.name}</Link></h3>{p.verified&&<span className="provider-verified">✓ Баталгаажсан</span>}</div></div>
-  <Metrics p={p}/><Favorite item={p.id} kind="company"/>{p.leads&&user?.role==="customer"&&<Lead id={p.id}/>}<p className="provider-card-bio">{p.bio||'Дэлгэрэнгүй танилцуулга хараахан оруулаагүй.'}</p>
-  <div className="provider-tags">{p.categories.slice(0,3).map(cat=><span key={cat}>{categories[cat]}</span>)}{p.categories.length>3&&<span>+{p.categories.length-3}</span>}</div>
-  <div className="provider-card-metrics"><span><b>{p.listing_count}</b> санал</span><span><b>{p.portfolio_count}</b> портфолио</span>{p.experience_years!=null&&<span><b>{p.experience_years}</b> жил</span>}</div>
-  <p className="provider-location">{p.locations.join(' · ')||'Байршил оруулаагүй'}</p><Availability provider={p}/>{p.sponsor&&<span className="tag">{p.promoted_title||'Онцлох портфолио'} · Сурталчилгаа</span>}
-  <div className="provider-card-actions"><ButtonLink href={'/providers/'+p.id}>Профайл үзэх →</ButtonLink><Link className="link" href={'/compare?mode=providers&ids='+p.id}>Харьцуулах</Link></div>
- </article>;
-}
-const blank={verified:'',day:'',q:'',cat:'',role:'',loc:'',availability:''};
-export function Providers({providers=[]}){
- const [filter,setFilter]=useState(blank),[limit,setLimit]=useState(9),[open,setOpen]=useState(false);
- const set=(k,v)=>{setFilter(f=>({...f,[k]:v}));setLimit(9)};
- const count=Object.values(filter).filter(Boolean).length;
- const locations=[...new Set(providers.flatMap(p=>p.locations))].sort();
- const result=providers.filter(p=>(!filter.verified||p.verified)&&(!filter.day||p.studio?.dates?.includes(filter.day))&&(!filter.q||[p.name,p.bio,p.studio?.regions,...p.categories.map(c=>categories[c])].join(' ').toLowerCase().includes(filter.q.trim().toLowerCase()))&&(!filter.cat||p.categories.some(c=>String(c)===filter.cat))&&(!filter.role||p.role===filter.role)&&(!filter.loc||p.locations.includes(filter.loc))&&(!filter.availability||p.availability===filter.availability));
- return <section className="marketplace-page provider-directory" aria-labelledby="providers-title">
-  <div className="market-page-heading"><p className="market-kicker">INTERIOR CONNECTION / PROVIDERS</p><h1 id="providers-title">Гүйцэтгэгчид</h1><p>Төсөлдөө тохирох байгууллага, мэргэжилтнийг олж, туршлага болон үйлчилгээтэй нь танилцаарай.</p></div>
-  <div className="market-layout">
-   <aside className="market-filter" aria-label="Гүйцэтгэгчийн шүүлтүүр">
-    <button type="button" className="market-filter-toggle" aria-expanded={open} aria-controls="provider-filters" onClick={()=>setOpen(v=>!v)}>Шүүлтүүр {count?'('+count+')':''}<span>{open?'−':'+'}</span></button>
-    <div id="provider-filters" className={'market-filter-content'+(open?' is-open':'')}>
-     <div className="market-side-heading"><h2>Шүүлтүүр</h2><button className="market-reset" type="button" disabled={!count} onClick={()=>{setFilter(blank);setLimit(9)}}>Цэвэрлэх</button></div>
-     <div className="market-filter-fields">
-      <label htmlFor="provider-q">Хайлт</label><input id="provider-q" type="search" placeholder="Компани, мэргэжилтэн…" value={filter.q} onChange={e=>set('q',e.target.value)}/>
-      <label>Баталгаажуулалт<select value={filter.verified} onChange={e=>set('verified',e.target.value)}><option value="">Бүгд</option><option value="yes">Баталгаажсан</option></select></label>
-      <label>Сул өдөр<input type="date" value={filter.day} onChange={e=>set('day',e.target.value)}/></label>
-      <label htmlFor="provider-role">Гүйцэтгэгчийн төрөл</label><select id="provider-role" value={filter.role} onChange={e=>set('role',e.target.value)}><option value="">Бүгд</option><option value="org">Байгууллага</option><option value="free">Бие даасан мэргэжилтэн</option></select>
-      <fieldset className="market-category-options"><legend>Үйлчилгээний чиглэл</legend>{[['','Бүх чиглэл'],...categories.map((c,i)=>[String(i),c])].map(([v,t])=><label className={'market-category-option'+(filter.cat===v?' selected':'')} key={v}><input type="radio" name="provider-category" value={v} checked={filter.cat===v} onChange={()=>set('cat',v)}/><span>{t}</span></label>)}</fieldset>
-      <label htmlFor="provider-loc">Байршил</label><select id="provider-loc" value={filter.loc} onChange={e=>set('loc',e.target.value)}><option value="">Бүх байршил</option>{locations.map(l=><option key={l}>{l}</option>)}</select>
-      <label htmlFor="provider-availability">Ажил авах төлөв</label><select id="provider-availability" value={filter.availability} onChange={e=>set('availability',e.target.value)}><option value="">Бүх төлөв</option><option value="available">Ажил авах боломжтой</option><option value="busy">Завгүй</option></select>
-     </div><button className="btn market-filter-done" type="button" onClick={()=>setOpen(false)}>Үр дүн харах</button>
-    </div>
-   </aside>
-   <div className="market-results"><div className="actions"><ButtonLink href="/compare" secondary>Гүйцэтгэгч харьцуулах</ButtonLink></div><div className="market-results-head"><h2>Бүх гүйцэтгэгчид</h2><span role="status">{result.length} үр дүн</span></div>
-    {result.length?<div className="provider-grid">{result.slice(0,limit).map(p=><ProviderCard key={p.id} provider={p}/>)}</div>:<Empty text="Гүйцэтгэгч олдсонгүй."/>}
-    {result.length>limit&&<div className="load-more"><button className="btn secondary" onClick={()=>setLimit(n=>n+9)}>Цааш үзэх</button></div>}
-   </div>
-   <MarketPromotions/>
-  </div>
- </section>;
-}
 export function Provider({provider:p,user}){
  const [tab,setTab]=useState(p.sponsor?'portfolio':'about');
  const tabs=[['about','Танилцуулга'],['portfolio','Хийсэн ажлууд'],['services','Үйлчилгээ, хийх ажил'],['contact','Холбоо барих']];
