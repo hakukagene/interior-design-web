@@ -6,23 +6,21 @@ import {Payments} from './Billing';
 import {TenderAlerts} from './Tender';
 import {useEffect,useState,useCallback,useRef} from 'react';
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
 import {usePathname,useRouter,useSearchParams} from 'next/navigation';
 import Home,{LineIcon,Inspiration} from './Home';
 import {api,categories,roles,isOwnWork} from '../lib/api';
 import {clearDraft,withNext} from '../lib/session';
 import {Marketplace,ListingDetail} from './Marketplace';
-import {Provider,Providers} from './Providers';
-import {Projects,Tenders} from './Workflows';
+import {Provider} from './Providers';
+import Providers from './designs/providers';
+import {Projects} from './Workflows';
+import Tenders from './designs/tenders';
 import {Progress} from './Progress';
 import {Planner,Compare} from './CustomerTools';
 import {Auth,Profile,Require} from './Accounts';
 import {Orders,NewOrder,OrderDetail,Messages} from './Orders';
 import {Dashboard,ListingForm,Later} from './Dashboard';
 import {Heading,ButtonLink,OrderList} from './UI';
-// Design candidates, development only: /marketplace, /providers and /tenders with ?design=1, 2 or 3.
-const previews=process.env.NODE_ENV!=='production';
-const MarketDesigns=dynamic(()=>import('./designs/market')),ProviderDesigns=dynamic(()=>import('./designs/providers')),TenderDesigns=dynamic(()=>import('./designs/tenders')),DesignSwitch=dynamic(()=>import('./designs/shared').then(m=>m.DesignSwitch));
 function DataScreen({path,children}){const [data,setData]=useState(null),[error,setError]=useState('');useEffect(()=>{const c=new AbortController();setData(null);setError('');api(path,{signal:c.signal}).then(setData).catch(e=>{if(e.name!=='AbortError')setError(e.message)});return()=>c.abort()},[path]);return error?<p className="error">{error}</p>:data?children(data):<p className="loading">Уншиж байна…</p>}
 export default function Platform(){const pathname=usePathname(),router=useRouter(),parts=pathname.split('/').filter(Boolean);const [user,setUser]=useState(null),[ready,setReady]=useState(false),[items,setItems]=useState([]),[listingsReady,setListingsReady]=useState(false),[listingsError,setListingsError]=useState(false),[opportunities,setOpportunities]=useState([]),[orders,setOrders]=useState([]),[error,setError]=useState('');const searchParams=useSearchParams(),query=Object.fromEntries(searchParams.entries());const [area,id,extra]=parts;
  const [site,siteSet]=useState(null);
@@ -39,8 +37,6 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
  useEffect(()=>{reload()},[pathname,reload]);
  const nav=[['/','Нүүр'],['/marketplace','Зах зээл'],['/providers','Гүйцэтгэгчид'],['/tenders','Тендер']];
  const requireRole=(allowed,child)=><Require user={user} roles={allowed}>{child}</Require>;
- const design=previews&&['1','2','3'].includes(query.design)?query.design:'',switchable=previews&&!id&&['marketplace','providers','tenders'].includes(area);
- const TenderScreen=design?TenderDesigns:Tenders;
  // Guests can fill in a request; signing in is asked only when they submit it.
  const customerOrGuest=child=>user?requireRole(['customer'],child):child;
  const here=pathname+(searchParams.size?'?'+searchParams:'');
@@ -51,14 +47,13 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
  else if(area==='inspiration')screen=<Inspiration/>;
  else if(area==='planner')screen=requireRole(['customer'],<Planner items={items}/>);
  else if(area==='compare')screen=<Compare ready={listingsReady} failed={listingsError} key={(query.mode||'providers')+(query.ids||'')} initialMode={query.mode==='listings'?'listings':'providers'} initialIds={(query.ids||'').split(',').filter(Boolean).slice(0,4)} items={items}/>;
- else if(area==='marketplace'&&design)screen=<MarketDesigns design={design} query={query} items={items} loading={!listingsReady} loadError={listingsError}/>;
  else if(area==='marketplace')screen=<Marketplace key={JSON.stringify({...query,item:undefined})} query={query} items={items} loading={!listingsReady} loadError={listingsError}/>;
  else if(area==='services'&&id)screen=<DataScreen path={'/listings/'+id}>{item=><ListingDetail key={item.id} items={items} item={item}/>}</DataScreen>;
- else if(area==='providers'&&!id)screen=<DataScreen path="/providers">{providers=>design?<ProviderDesigns design={design} providers={providers} items={items} user={user}/>:<Providers providers={providers}/>}</DataScreen>;
+ else if(area==='providers'&&!id)screen=<DataScreen path="/providers">{providers=><Providers providers={providers} user={user}/>}</DataScreen>;
  else if(area==='providers'&&id)screen=<DataScreen path={'/providers/'+id}>{provider=><Provider key={provider.id} provider={provider} user={user}/>}</DataScreen>;
  else if(area==='login'||area==='register')screen=<Auth key={area+':'+query.role} initialRole={['org','free'].includes(query.role)?query.role:'customer'} register={area==='register'} next={query.next} onUser={setUser}/>;
  else if(area==='profile')screen=requireRole(null,user&&<Profile user={user} onUser={setUser}/>);
- else if(area==='tenders'&&!id)screen=<DataScreen path="/opportunities">{items=>user?<DataScreen path="/orders">{own=><TenderScreen key={user.id+':'+(query.view||'')} design={design} items={items} user={user} orders={own} initialView={query.view}/>}</DataScreen>:<TenderScreen design={design} items={items} user={null}/>}</DataScreen>;
+ else if(area==='tenders'&&!id)screen=<DataScreen path="/opportunities">{items=>user?<DataScreen path="/orders">{own=><Tenders key={user.id+':'+(query.view||'')} items={items} user={user} orders={own} initialView={query.view}/>}</DataScreen>:<Tenders items={items} user={null}/>}</DataScreen>;
  else if(area==='progress')screen=user?<DataScreen path="/orders">{own=><Progress key={user.id} user={user} orders={own}/>}</DataScreen>:<Progress user={null}/>;
  else if(area==='orders'&&id==='new')screen=customerOrGuest(query.listing?<DataScreen path={'/listings/'+query.listing}>{listing=><NewOrder key={here} preset={query} type="direct" listing={listing} user={user} path={here}/>}</DataScreen>:query.provider?<DataScreen path={'/providers/'+query.provider}>{provider=><NewOrder key={here} preset={query} type="direct" provider={provider} user={user} path={here}/>}</DataScreen>:<div className="panel">Эхлээд үйлчилгээ эсвэл гүйцэтгэгч сонгоно уу. <ButtonLink href="/marketplace">Зах зээл</ButtonLink> <ButtonLink href="/providers" secondary>Гүйцэтгэгчид</ButtonLink></div>);
  else if((area==='rfq'||area==='tenders')&&id==='new')screen=customerOrGuest(<NewOrder key={area} type={area==='rfq'?'rfq':'tender'} user={user} path={here}/>);
@@ -91,7 +86,6 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
      {error&&<div className="error service-error" role="alert">{error} <button className="btn secondary small" onClick={reload}>Дахин оролдох</button></div>}
      {area&&user&&<TenderAlerts key={user.id}/>}
      {screen}
-     {switchable&&<DesignSwitch path={'/'+area} design={design}/>}
      {area&&<footer className="footer"><span>INTERIOR CONNECTION</span><span>Интерьер ба барилгын нэгдсэн платформ</span></footer>}
    </main>
  </div>

@@ -132,6 +132,12 @@ async function test() {
   );
   assert.equal((await call('listings?search=oak&limit=1')).length, 1);
   assert.equal((await call('listings?offset=1')).length, 0);
+  const summary = await call('listings?summary=1&cat=2');
+  assert.equal(summary.total, 0);
+  assert.equal(summary.counts[1], 1);
+  assert.ok(summary.locations.includes('UB'));
+  const studio = (await call('providers')).find((p) => p.id === b.id);
+  assert.equal(studio.offers[0].id, item.id);
   assert.equal((await call('favorites', a.cookie, { kind: 'product', item: item.id })).length, 1);
   assert.equal((await call('favorites', a.cookie, { kind: 'company', item: b.id })).length, 2);
   assert.equal((await call('favorites', c.cookie)).length, 0);

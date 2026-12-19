@@ -26,38 +26,29 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .btn.secondary:hover,.btn.light{background:var(--brand-light);color:var(--brand-primary)}
 .btn.small{min-height:36px;font-size:13px}
 .content-wrap,.content-wrap.marketplace-wrap{width:100%;max-width:1920px;padding:48px var(--page-margin)}
-.card,.panel,.side,.stat,.provider-card,.provider-work,.work-card,.work-guide,.work-empty,.work-welcome,.lifecycle-stage,.market-filter{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:none}
-.card:hover,.provider-card:hover,.work-card:hover{border-color:var(--decorative-blue);box-shadow:var(--shadow-sm)}
+.card,.panel,.side,.stat,.provider-work,.work-card,.work-guide,.work-empty,.work-welcome,.lifecycle-stage{background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:none}
+.card:hover,.work-card:hover{border-color:var(--decorative-blue);box-shadow:var(--shadow-sm)}
 .card-body{padding:24px}.cards{gap:24px}.tag,.provider-tags span,.work-tabs button span{background:var(--brand-light);color:var(--brand-primary);border-radius:4px}
-label,.market-filter-fields>label,.market-category-options legend{color:var(--ink)}
-.filters input,.filters select,form input,form select,form textarea,.panel select,.market-filter-fields>input,.market-filter-fields>select,.work-filters input,.work-filters select,.compare-search{background:#fff;color:var(--ink);border:1px solid #8DA9BC;border-radius:8px;min-height:48px}
-input::placeholder,textarea::placeholder,.market-filter-fields>input::placeholder{color:var(--muted)}
+label{color:var(--ink)}
+.filters input,.filters select,form input,form select,form textarea,.panel select,.work-filters input,.work-filters select,.compare-search{background:#fff;color:var(--ink);border:1px solid #8DA9BC;border-radius:8px;min-height:48px}
+input::placeholder,textarea::placeholder{color:var(--muted)}
 input[type=checkbox],input[type=radio]{accent-color:var(--brand-primary);min-height:0}
 .status,.link,.price,.work-text-button,.work-secondary-link{color:var(--brand-primary)}
 .avatar,.provider-mark,.msg,.msg.mine,.banner,.close{background:var(--brand-light);color:var(--brand-primary);border-color:var(--line)}
 dialog{background:#fff;color:var(--ink);border-radius:24px;box-shadow:var(--shadow-lg)}
 .note{background:#fff8e8;color:#79531b;border-color:#e5d3b1}.error{background:#fff1ef;color:#9c2727;border-color:#eac2bc}
 .marketplace-page,.work-page{--market-accent:var(--brand-primary);--work-accent:var(--brand-primary)}
-.market-layout{grid-template-columns:minmax(200px,2fr) minmax(0,8fr) minmax(210px,2fr);gap:24px}
-.market-category-option,.market-filter-toggle,.market-reset{color:var(--brand-primary)}
-.market-category-option.selected,.market-category-option:hover{background:var(--brand-light);color:var(--brand-primary);border-color:var(--decorative-blue)}
-.market-category-option input{accent-color:var(--brand-primary)}
-.market-ad-slot{background:var(--warm-secondary);color:var(--brand-primary);border-color:var(--decorative-blue)}
-.market-banner{border-color:var(--line);border-radius:12px;background:var(--brand-primary)}
-.market-banner::before{background:linear-gradient(0deg,#243b4bf5,#243b4b88 55%,transparent)}
-.market-banner-cta{background:var(--brand-primary);border-color:var(--decorative-blue);color:white}
-.market-banner-label{color:#fff}.market-banner:hover{box-shadow:var(--shadow-md);border-color:var(--brand-primary)}
 .provider-profile-hero{background:var(--brand-light);border-color:var(--line);color:var(--ink)}
 .provider-profile-stats>div,.lifecycle-summary>div,.lifecycle-choices label,.compare-options label,.work-guide-note,.work-detail-steps>div,.work-quote{background:#fff;border-color:var(--line);color:var(--ink)}
-.provider-card-bio,.provider-role,.provider-location,.provider-availability,.provider-contact span,.provider-long-text,.provider-profile-stats span,.provider-card-metrics,.work-description,.work-type,.work-meta dt,.work-guide-step p,.work-guide-note,.work-welcome p,.work-card-progress,.project-history,.lifecycle-table td{color:var(--muted)}
-.provider-card-metrics b,.provider-profile-stats b,.work-meta dd,.work-quote-price b,.lifecycle-summary strong,.lifecycle-total strong,.plan-line b,.work-card-progress b,.lifecycle-table th{color:var(--brand-primary)}
+.provider-role,.provider-availability,.provider-contact span,.provider-long-text,.provider-profile-stats span,.work-description,.work-type,.work-meta dt,.work-guide-step p,.work-guide-note,.work-welcome p,.work-card-progress,.project-history,.lifecycle-table td{color:var(--muted)}
+.provider-profile-stats b,.work-meta dd,.work-quote-price b,.lifecycle-summary strong,.lifecycle-total strong,.plan-line b,.work-card-progress b,.lifecycle-table th{color:var(--brand-primary)}
 .provider-verified,.provider-availability.available{color:#287A50}.provider-availability.available i{background:#287A50;box-shadow:none}
 .work-tabs button{color:var(--muted)}.work-tabs button.active{color:var(--brand-primary);border-bottom-color:var(--brand-primary)}
 .work-status,.work-status.open,.work-status.selected,.work-status.closed{color:var(--brand-primary);border-color:var(--line)}
 .work-guide-step>span,.work-detail-steps .done,.work-detail-steps .current,.lifecycle-total{background:var(--brand-light);color:var(--brand-primary);border-color:var(--decorative-blue)}
 .work-detail-steps .done span,.lifecycle-progress span{background:var(--brand-primary);color:#fff}
 .lifecycle-progress{background:var(--brand-light)}
-.provider-card-metrics,.provider-tabs,.work-tabs,.work-card-actions,.work-form-panel .work-form-section,.plan-line,.lifecycle-table th,.lifecycle-table td,.project-history{border-color:var(--line)}
+.provider-tabs,.work-tabs,.work-card-actions,.work-form-panel .work-form-section,.plan-line,.lifecycle-table th,.lifecycle-table td,.project-history{border-color:var(--line)}
 /* Landing: existing scroll engine and links remain intact. */
 .cinematic-showcase{--showcase-accent:var(--brand-primary);--showcase-bg:var(--background);--neon-core:var(--brand-primary);--neon:var(--decorative-blue);--neon-soft:transparent}
 .cinematic-showcase .story-hero{background:var(--background);color:var(--ink)}
@@ -110,7 +101,6 @@ dialog{background:#fff;color:var(--ink);border-radius:24px;box-shadow:var(--shad
  .cinematic-showcase .story-rail-preview .story-rail-link.active .story-rail-dot,.cinematic-showcase .story-rail-preview.story-rail-named:has(a.active) .story-rail-link.active .story-rail-dot{background:var(--brand-primary);border-color:var(--brand-primary);box-shadow:none}
 }
 @media(max-width:1599px){:root{--page-margin:64px}}
-@media(max-width:1149px){.market-layout{grid-template-columns:minmax(185px,220px) minmax(0,1fr)}}
 @media(max-width:1023px){:root{--grid-columns:8;--page-margin:32px;--grid-gutter:20px}}
 @media(max-width:1279px){.cinematic-showcase .landing-image{right:4%;left:52%}.cinematic-showcase .landing-copy{max-width:46vw}}
 @media(max-width:767px){:root{--grid-columns:4;--page-margin:16px;--grid-gutter:16px}.content-wrap,.content-wrap.marketplace-wrap{padding:24px 16px}.cinematic-showcase .story-hero .landing-content{padding:32px 16px 100px}.cinematic-showcase .landing-copy{max-width:100%}.cinematic-showcase .landing-image{position:relative;inset:auto;order:2;width:calc(100% - 32px);height:240px;margin:0 16px 96px;z-index:0}.cinematic-showcase .story-hero{display:flex;flex-direction:column}.cinematic-showcase .story-hero .landing-content{min-height:0;padding-bottom:24px}.cinematic-showcase .chapter-grid,.cinematic-showcase .chapter-stone .chapter-grid,.cinematic-showcase .chapter-samples .chapter-grid,.cinematic-showcase .chapter-logistics .chapter-grid{grid-template-columns:1fr}.market-layout{grid-template-columns:1fr}.market-filter-content{border-color:var(--line)}}

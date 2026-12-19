@@ -44,6 +44,25 @@ try {
   const product={id:'sample',title:'Test chair',kind:'Бүтээгдэхүүн',cat:2,price:50000,provider:'Studio',loc:'UB',details:{stock:4,colors:'Цагаан,Хөх',original:60000,images:['/journey/hero.webp','/journey/home.webp']}};
   await page.route('**/api/listings',route=>route.fulfill({json:[product]}));
   await page.route('**/api/listings/sample',route=>route.fulfill({json:product}));
+  const checkPage=async(path,ready)=>{
+   await page.goto('http://localhost:3000/'+path);
+   await page.locator(ready).first().waitFor();
+   assert.equal(await page.locator('.dz-switch').count(),0);
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),path+' '+viewport.width);
+   await page.screenshot({path:'qa-screenshots/'+viewport.width+'-'+path.split('?')[0]+'.png'});
+  };
+  await checkPage('marketplace','.dm1-grid article');
+  assert.equal(await page.locator('.dm1-strip button').count(),6);
+  await page.locator('.dm1-strip button').nth(1).click();
+  await page.locator('.dz-empty').waitFor();
+  await page.locator('.dm1-strip button').nth(2).click();
+  await page.locator('.dm1-grid article').waitFor();
+  await page.route('**/api/providers',route=>route.fulfill({json:[{id:'studio',role:'org',name:'Studio',categories:[0,1,2,3,4],locations:['UB'],listing_count:1,offers:[product]}]}));
+  await checkPage('providers?design=2','.dp1-studio');
+  assert.equal(await page.locator('.dp-offers a').first().textContent(),product.title);
+  await page.route('**/api/opportunities',route=>route.fulfill({json:[{id:'sheet',title:'80 м² байр',description:'Засвар',loc:'UB',type:'rfq',status:'open',cat:1,budget:18000000}]}));
+  await checkPage('tenders?design=3','.dt1-sheet');
+  assert.match(await page.locator('.dt1-sheet').first().innerText(),/225,000₮/);
   await page.goto('http://localhost:3000/marketplace?item=sample');
   await page.locator('.shop-gallery button[aria-label="Зураг 2"]').click();
   await page.locator('.shop-gallery>button').click();
