@@ -86,7 +86,7 @@ module.exports = ({ q, one, user, origin, fail, str, num, uuid, tx }) => {
     users:
       'SELECT id,name,email,role,disabled,verified_email FROM users WHERE deleted_at IS NULL ORDER BY created_at DESC',
     companies:
-      "SELECT u.id,u.name,u.role,coalesce(o.verified,u.freelancer_verified) verified FROM users u LEFT JOIN organizations o ON o.owner_id=u.id WHERE role IN ('org','free') AND NOT disabled",
+      "SELECT u.id,u.name,u.role,cr.document,cr.label,cr.approved,coalesce(o.verified,u.freelancer_verified) verified FROM users u LEFT JOIN credentials_review cr ON cr.provider=u.id LEFT JOIN organizations o ON o.owner_id=u.id WHERE role IN ('org','free') AND NOT disabled",
     products: 'SELECT id,title,price,hidden FROM listings WHERE active ORDER BY created_at DESC',
     categories: 'SELECT * FROM categories ORDER BY id',
     projects: `SELECT o.id,o.title,w.data->>'status' status,jsonb_array_length(coalesce(w.data->'disputes','[]')) disputes FROM project_workspaces w JOIN orders o ON o.id=w.order_id`,

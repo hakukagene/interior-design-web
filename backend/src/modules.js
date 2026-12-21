@@ -22,6 +22,7 @@ module.exports = (ctx) => {
   const messages = require('./communications')(ctx);
   const imports = [
     feature('Messages', messages.routes),
+    feature('Storefront', require('./storefront')(ctx)),
     feature('Identity', require('./identity')(ctx)),
     feature('Business', require('./business')(ctx)),
     feature('Billing', require('./billing')(ctx)),

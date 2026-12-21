@@ -1,3 +1,4 @@
+import {useCart,CartProvider,Checkout} from './Checkout';
 import {useEffect,useState} from 'react';
 import Link from 'next/link';
 import {money} from '../lib/api';
@@ -27,21 +28,11 @@ export function useShop(){
  return {saved:state.saved||[],recent:state.recent||[],cart:state.cart||[]};
 }
 const order=(id,qty,options)=>'/orders/new?'+new URLSearchParams({listing:id,qty,options});
-export function Basket({items,cart}){
- const rows=cart.map(row=>({...row,item:items.find(i=>i.id===row.id)}));
- function edit(index,qty){
-  update(s=>{if(qty===null)s.cart.splice(index,1);else s.cart[index].qty=qty});
- }
- return <section className="shop-box"><h3>Миний сагс</h3>
- {rows.map(({item,qty,options},i)=><div className="shop-row" key={i}>
-  <div><strong>{item?.title||'Зар идэвхгүй'}</strong><p>{options}</p></div>
-  <input aria-label="Тоо хэмжээ" type="number" step="1" min="1" max={item?.details?.stock??1000000} value={qty} onChange={e=>edit(i,Math.min(1000000,Math.max(1,Math.floor(+e.target.value))))}/>
-  {item&&<><b>{money(qty*item.price)}</b>{qty>item.details?.stock?<span>Үлдэгдэл хүрэлцэхгүй</span>:<Link href={order(item.id,qty,options)}>Захиалах →</Link>}</>}
-  <button type="button" onClick={()=>edit(i,null)}>Хасах</button>
- </div>)}
- <strong>Нийт {money(rows.reduce((sum,r)=>sum+(r.item?.price||0)*r.qty,0))}</strong>
- <p>Хүргэлт ороогүй. Зар бүрд тусдаа хүсэлт илгээнэ.</p></section>
+export function ShopSession({user,children}){
+ const {cart}=useShop();
+ return <CartProvider user={user} guest={cart} loadGuest={()=>read().cart||[]} saveGuest={items=>update(s=>{s.cart=items})}>{children}</CartProvider>
 }
+export function Basket({items}){return <Checkout items={items} order={order}/>}
 function Share({id}){
  const [qr,set]=useState(null);
  return <details onToggle={e=>{
@@ -67,7 +58,7 @@ export function Gallery({item,children}){
 }
 export function Choices({item}){
  const {id,details:d={},history=[]}=item;
- const {saved,cart}=useShop();
+ const {saved}=useShop(); const {cart,replace,busy}=useCart();
  const [values,set]=useState({});
  useEffect(()=>update(s=>{s.recent=[id,...(s.recent||[]).filter(x=>x!==id)].slice(0,12)}),[id]);
  const labels={colors:'Өнгө',sizes:'Хэмжээ',materials:'Материал'};
@@ -76,6 +67,7 @@ export function Choices({item}){
  const added=cart.some(r=>r.id===id&&r.options===options);
  const liked=saved.includes(id);
  return <div className="shop-options">
+ {d.deliveryFee!=null&&<p>Хүргэлт · {money(d.deliveryFee)} · {d.deliveryDays} хоног</p>}
  {d.original&&<del>{money(d.original)}</del>}
  {d.stock!=null&&<strong>Үлдэгдэл · {d.stock}</strong>}
  {fields.map(([k,list])=><label key={k}>{labels[k]}<select onChange={e=>set({...values,[k]:e.target.value})}>{list.map((v,i)=><option key={i}>{v}</option>)}</select></label>)}
@@ -83,8 +75,8 @@ export function Choices({item}){
  {item.kind==='Түрээс'&&<label>Хүсэлт гаргах өдөр<input type="date" value={values.day||''} onChange={e=>set({day:e.target.value})}/></label>}
  <div className="actions">
  {d.stock===0?<b>Дууссан</b>:<>
- <Link className="btn" href={order(id,1,values.day?'Түрээслэх өдөр: '+values.day:options)}>Шууд захиалах</Link>
- {item.kind==='Бүтээгдэхүүн'&&(added?<Link href="/marketplace?basket=1">Сагс үзэх →</Link>:<button className="btn secondary" onClick={()=>update(s=>{s.cart=[...(s.cart||[]),{id,qty:1,options}]})}>Сагсанд нэмэх</button>)}</>}
+ <Link className="btn" href={order(id,1,values.day?'Түрээслэх өдөр: '+values.day:options)}>{item.kind==='Бүтээгдэхүүн'?'Тусад нь хүсэлт өгөх':'Шууд захиалах'}</Link>
+ {item.kind==='Бүтээгдэхүүн'&&(added?<Link href="/marketplace?basket=1">Сагс үзэх →</Link>:<button className="btn secondary" disabled={busy} onClick={()=>replace([...cart,{id,qty:1,options}])}>Сагсанд нэмэх</button>)}</>}
  <button aria-pressed={liked} className="btn secondary" onClick={()=>update(s=>{s.saved=liked?saved.filter(x=>x!==id):[id,...saved]})}>{liked?'♥ Хадгалсан':'♡ Хадгалах'}</button>
  </div>
  {history.length>0&&<details><summary>Үнийн түүх</summary>{history.map(h=><p key={h.until}>{new Date(h.until).toLocaleDateString('mn-MN')} хүртэл · {money(h.price)}</p>)}</details>}

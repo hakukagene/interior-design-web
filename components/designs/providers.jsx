@@ -1,11 +1,25 @@
 'use client';
+import { MarketMap } from '../Shop';
+import { useRouter } from 'next/navigation';
+import { useData } from '../Member';
 import { useState } from 'react';
 import Link from 'next/link';
 import { categories, money } from '../../lib/api';
 import { ButtonLink } from '../UI';
 import { Nothing, Photo, Pick, Search, Segments, roleNames, shortCats } from './shared';
 
-const blank = { q: '', cat: '', role: '', loc: '', verified: false, day: '', availability: '' };
+const blank = {
+  q: '',
+  cat: '',
+  role: '',
+  loc: '',
+  verified: false,
+  day: '',
+  availability: '',
+  sort: '',
+  map: false,
+  following: false,
+};
 const roleOptions = [
   ['', 'Бүгд'],
   ['org', 'Байгууллага'],
@@ -41,13 +55,15 @@ const Offers = ({ offers }) => (
 export default function Providers({ providers, user }) {
   const [filter, setFilter] = useState(blank);
   const set = (k, v) => setFilter((f) => ({ ...f, [k]: v }));
+  const [follows] = useData(user ? '/following' : null);
   const offersOf = (p) => p.offers || [];
   const q = filter.q.trim().toLowerCase();
   const rows = providers
     .filter(
       (p) =>
         (!filter.verified || p.verified) &&
-        (!filter.day || p.studio?.dates?.includes(filter.day)) &&
+        (!filter.day || (p.studio?.dates?.includes(filter.day) && !p.busy?.includes(filter.day))) &&
+        (!filter.following || follows?.includes(p.id)) &&
         (!filter.availability || p.availability === filter.availability) &&
         (!q ||
           [
@@ -66,6 +82,13 @@ export default function Providers({ providers, user }) {
     )
     .sort(
       (a, b) =>
+        (filter.sort === 'rating'
+          ? Number(b.rating) - Number(a.rating)
+          : filter.sort === 'years'
+            ? (b.experience_years || 0) - (a.experience_years || 0)
+            : filter.sort === 'price'
+              ? (a.min_price ?? Infinity) - (b.min_price ?? Infinity)
+              : 0) ||
         Number(!!b.sponsor) - Number(!!a.sponsor) ||
         Number(!!b.premium) - Number(!!a.premium) ||
         b.listing_count - a.listing_count,
@@ -80,15 +103,30 @@ export default function Providers({ providers, user }) {
   );
   return (
     <Studios
-      {...{ filter, set, rows, locations, empty, offersOf, canRequest: !user || user.role === 'customer' }}
+      {...{
+        filter,
+        set,
+        rows,
+        locations,
+        empty,
+        offersOf,
+        follows,
+        canRequest: !user || user.role === 'customer',
+      }}
     />
   );
 }
 
 // 1. One large panel per provider, fronted by photos of what they do. Profiles without offers sit in a compact list below.
-function Studios({ filter, set, rows, locations, empty, offersOf, canRequest }) {
-  const active = rows.filter((p) => p.listing_count > 0),
-    quiet = rows.filter((p) => !p.listing_count);
+function Studios({ filter, set, rows, locations, empty, offersOf, follows, canRequest }) {
+  const router = useRouter();
+  const [zone, setZone] = useState(null);
+  const active = rows.filter(
+      (p) =>
+        (p.listing_count > 0 || p.gallery?.length) &&
+        (!filter.map || (p.point && (!zone || zone.includes(p.id)))),
+    ),
+    quiet = rows.filter((p) => !p.listing_count && !p.gallery?.length && !filter.map);
   return (
     <section className="dz dp1" aria-labelledby="dz-title">
       <div className="dz-top">
@@ -96,7 +134,12 @@ function Studios({ filter, set, rows, locations, empty, offersOf, canRequest }) 
         <Search label="Нэр, хийдэг ажлаар хайх" value={filter.q} onChange={(v) => set('q', v)} />
       </div>
       <div className="dz-bar">
-        <Segments label="Төрөл" options={roleOptions} value={filter.role} onChange={(v) => set('role', v)} />
+        <Segments
+          label="Төрөл"
+          options={roleOptions}
+          value={filter.role}
+          onChange={(v) => set('role', v)}
+        />
         <div className="dz-count">
           <span role="status">{rows.length} гүйцэтгэгч</span>
           <details className="dz-tools">
@@ -136,6 +179,16 @@ function Studios({ filter, set, rows, locations, empty, offersOf, canRequest }) 
                 value={filter.availability}
                 onChange={(v) => set('availability', v)}
               />
+              {follows && (
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={filter.following}
+                    onChange={(e) => set('following', e.target.checked)}
+                  />{' '}
+                  Дагаж байгаа
+                </label>
+              )}
               <button type="button" onClick={() => setFilter(blank)}>
                 Шүүлтүүр цэвэрлэх
               </button>
@@ -143,6 +196,27 @@ function Studios({ filter, set, rows, locations, empty, offersOf, canRequest }) 
             </div>
           </details>
         </div>
+        <button
+          className="btn secondary small"
+          aria-pressed={filter.map}
+          onClick={() => {
+            set('map', !filter.map);
+            setZone(null);
+          }}
+        >
+          Газрын зураг
+        </button>
+        <Pick
+          label="Эрэмбэ"
+          all="Эрэмбэлэх"
+          options={[
+            ['rating', 'Үнэлгээ'],
+            ['years', 'Туршлага'],
+            ['price', 'Үнэ өсөхөөр'],
+          ]}
+          value={filter.sort}
+          onChange={(v) => set('sort', v)}
+        />
         <Pick
           label="Чиглэл"
           all="Бүх чиглэл"
@@ -158,16 +232,39 @@ function Studios({ filter, set, rows, locations, empty, offersOf, canRequest }) 
           onChange={(v) => set('loc', v)}
         />
       </div>
+      {filter.map && (
+        <>
+          <MarketMap
+            items={rows
+              .filter((p) => p.point)
+              .map((p) => ({ id: p.id, title: p.name, loc: p.location, details: p.point }))}
+            onOpen={(p) => router.push('/providers/' + p.id)}
+            onArea={setZone}
+          />
+          {zone && (
+            <button className="link" onClick={() => setZone(null)}>
+              Бүсийн шүүлт арилгах
+            </button>
+          )}
+        </>
+      )}
       {empty}
       {active.map((p) => (
         <article className="dp1-studio" key={p.id}>
           <div className="dp1-photos">
-            {p.categories.slice(0, 5).map((c) => (
-              <figure key={c}>
-                <Photo cat={c} />
-                <figcaption>{shortCats[c]}</figcaption>
-              </figure>
-            ))}
+            {p.gallery?.length
+              ? p.gallery.map((src, i) => (
+                  <figure key={src}>
+                    <Photo cat={p.categories[0]} src={src} />
+                    {i === 0 && <figcaption>Хийсэн ажил</figcaption>}
+                  </figure>
+                ))
+              : p.categories.slice(0, 5).map((c) => (
+                  <figure key={c}>
+                    <Photo cat={c} />
+                    <figcaption>{shortCats[c]}</figcaption>
+                  </figure>
+                ))}
           </div>
           <div className="dp1-text">
             <p className="dz-muted">

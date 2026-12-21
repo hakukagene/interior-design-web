@@ -1,4 +1,6 @@
 'use client';
+import {Plan,PlanInput} from './JobBrief';
+import {Shipment} from './Checkout';
 import LiveChat from './LiveChat';
 import {Template} from './Office';
 import {TenderFields,TenderPanel,encodeFiles} from './Tender';
@@ -28,18 +30,19 @@ export function NewOrder({preset={},type,listing,provider,user,path}){
   // The provider needs the amount the budget was calculated from.
   if(amount)values.description+='\n\nТоо хэмжээ: '+amount+(unit?' '+unit:'')+(listing.price?' (нэгж үнэ '+money(listing.price)+')':'');
   if(type==="tender")values.files=await encodeFiles(files.current?.files);
-  const order=await api('/orders',{method:'POST',body:{...values,quantity:amount,type,listing_id:listing?.id,provider_id:provider?.id}});
+  const order=await api('/orders',{method:'POST',body:{...values,quantity:amount,type,booked_day:preset.booked_day,listing_id:listing?.id,provider_id:provider?.id}});
   clearDraft();router.push('/orders/'+order.id);
  };
  return <section className="work-form-page"><Link className="link provider-back" href={type==='direct'?'/providers':'/tenders'}>← Буцах</Link><Heading title={heading} sub={provider?'Гүйцэтгэгч: '+provider.name:listing?listing.title:'Ажлынхаа үндсэн мэдээллийг бөглөнө үү.'}/>
  {!user?<p className="work-guide-note">Эхлээд мэдээллээ бөглөөрэй. Илгээхийн өмнө бүртгүүлэх бөгөөд бөглөсөн зүйл тань хадгалагдана.</p>:draft.title?<p className="work-guide-note" role="status">Таны бөглөсөн мэдээлэл хадгалагдсан байна. Шалгаад илгээнэ үү.</p>:null}
  <div className="panel work-form-panel"><AsyncForm label={submitLabel} onSave={save}>
-  <h3>Ажлын мэдээлэл</h3><Field name="title" label="Ажлын нэр" defaultValue={draft.title??listing?.title}/><CategoryField defaultValue={draft.cat??listing?.cat}/>
+  <h3>Ажлын мэдээлэл</h3>{preset.booked_day&&<p>Захиалах өдөр · {preset.booked_day}</p>}<Field name="title" label="Ажлын нэр" defaultValue={draft.title??listing?.title}/><CategoryField defaultValue={draft.cat??listing?.cat}/>
   <Field name="description" label="Ямар ажил хийлгэх вэ?" type="textarea" max={5800} defaultValue={draft.description??preset.options}/>
   <h3 className="work-form-section">Төсөв ба байршил</h3>
-  {listing&&<><label>Тоо хэмжээ{unit?' ('+unit+')':''}<input name="quantity" type="number" required min="0.01" max={listing.details?.stock??1000000} step="any" value={quantity} onChange={e=>changeQuantity(e.target.value)}/></label>{listing.price>0&&<p className="muted">Нэгж үнэ: {money(listing.price)}{unit?' / '+unit:''}. Төсвийг тоо хэмжээгээр тооцно, та өөрчилж болно.</p>}</>}
+  {listing&&<><label>Тоо хэмжээ{unit?' ('+unit+')':''}<input name="quantity" type="number" required min={listing.kind==='Бүтээгдэхүүн'?1:0.01} max={listing.details?.stock??1000000} step={listing.kind==='Бүтээгдэхүүн'?1:'any'} value={quantity} onChange={e=>changeQuantity(e.target.value)}/></label>{listing.price>0&&<p className="muted">Нэгж үнэ: {money(listing.price)}{unit?' / '+unit:''}. Төсвийг тоо хэмжээгээр тооцно, та өөрчилж болно.</p>}</>}
   <div className="form-grid"><label>Төсөв (₮)<input name="budget" type="number" required min="0" max="2000000000" value={budget} onChange={e=>setBudget(e.target.value)}/></label><Field name="loc" label="Байршил" defaultValue={draft.loc??(listing?.loc||provider?.location)}/></div>
   {type==='tender'&&<><TenderFields draft={draft} files={files} user={user}/><Field name="deadline" label="Санал хүлээн авах эцсийн өдөр" type="date" defaultValue={draft.deadline}/><p className="muted">Тендер хаагдсаны дараа ирсэн саналуудыг харьцуулж гүйцэтгэгч сонгоно.</p></>}
+  {type!=='direct'&&<PlanInput draft={draft} user={user}/>}
   {type==='rfq'&&<p className="muted">Санал ирмэгц харьцуулж гүйцэтгэгч сонгож болно.</p>}
  </AsyncForm></div></section>;
 }
@@ -61,12 +64,12 @@ export function OrderDetail({id,user,peer}){
  <div className="work-page-heading"><div><span className="work-type">{workTypes[order.type]}</span><h1>{order.title}</h1><p>{workStatus(order)}</p></div>{(canCancel||canDecline)&&<div className="work-heading-actions">{canCancel&&<button type="button" className="btn secondary" disabled={busy} onClick={()=>{if(confirm('«'+order.title+'» хүсэлтийг цуцлах уу? Цуцалсны дараа сэргээх боломжгүй, шинээр үүсгэнэ.'))run('/cancel')}}>Хүсэлт цуцлах</button>}{canDecline&&<button type="button" className="btn secondary" disabled={busy} onClick={()=>{if(confirm('«'+order.title+'» хүсэлтээс татгалзах уу? Захиалагчид татгалзсан гэж харагдана.'))run('/decline')}}>Хүсэлтээс татгалзах</button>}</div>}</div>
  {error&&<p className="error" role="alert">{error}</p>}
  {stopped?<div className="panel"><p>{order.status==='cancelled'?(owner?'Та энэ хүсэлтийг цуцалсан.':'Захиалагч энэ хүсэлтийг цуцалсан.'):owner?'Гүйцэтгэгч энэ хүсэлтээс татгалзсан. Өөр гүйцэтгэгчид хүсэлт илгээх эсвэл нээлттэй үнийн санал авах боломжтой.':'Та энэ хүсэлтээс татгалзсан.'}</p>{owner&&<div className="actions"><ButtonLink href="/providers" secondary>Гүйцэтгэгч хайх</ButtonLink><ButtonLink href="/rfq/new">Үнийн санал авах</ButtonLink></div>}</div>:<div className="work-detail-steps" aria-label="Захиалгын төлөв">{['Хүсэлт үүсгэсэн',order.type==='tender'?'Санал хүлээн авах':'Санал тохирох','Гүйцэтгэгч сонгох'].map((s,i)=><div key={s} className={i===0||selected||i===1&&order.status==='closed'?'done':i===1?'current':'waiting'}><span>{i===0||selected||i===1&&order.status==='closed'?'✓':i+1}</span><b>{s}</b></div>)}</div>}
- <div className="panel work-detail-info"><h3>Ажлын мэдээлэл</h3><p className="provider-long-text">{order.description}</p><dl className="work-meta"><div><dt>Ангилал</dt><dd>{categories[order.cat]}</dd></div><div><dt>Байршил</dt><dd>{order.loc}</dd></div><div><dt>Төсөв</dt><dd>{money(order.budget)}</dd></div>{order.deadline&&<div><dt>Тендер хаах</dt><dd>{deadlineLabel(order.deadline)}</dd></div>}</dl></div>
+ <div className="panel work-detail-info"><h3>Ажлын мэдээлэл</h3>{order.type!=='direct'&&<Plan job={order}/>}{order.booked_day&&<p>Захиалсан өдөр · {new Date(order.booked_day).toLocaleDateString("mn-MN")}</p>}<p className="provider-long-text">{order.description}</p><dl className="work-meta"><div><dt>Ангилал</dt><dd>{categories[order.cat]}</dd></div><div><dt>Байршил</dt><dd>{order.loc}</dd></div><div><dt>Төсөв</dt><dd>{money(order.budget)}</dd></div>{order.deadline&&<div><dt>Тендер хаах</dt><dd>{deadlineLabel(order.deadline)}</dd></div>}</dl></div>
  {order.type==="tender"&&<TenderPanel order={order} owner={owner} provider={provider} busy={busy} run={run}/>}
- <div className="panel work-quotes"><Heading title={provider?'Миний үнийн санал':'Үнийн саналууд'} sub={sealed?'Тендер хаагдсаны дараа саналууд харагдана.':undefined}/>
+ {order.shipment?<Shipment order={order} user={user} owner={owner} load={load}/>:<div className="panel work-quotes"><Heading title={provider?'Миний үнийн санал':'Үнийн саналууд'} sub={sealed?'Тендер хаагдсаны дараа саналууд харагдана.':undefined}/>
  {owner&&!sealed&&order.quotes.length>1&&<QuoteComparison quotes={order.quotes}/> }{sealed?<p className="work-guide-note">Санал хүлээн авах хугацаа дуусаагүй байна.</p>:order.quotes.length?<div className="work-quote-list">{order.quotes.map(q=><article className="work-quote" key={q.id}><div><h3><Link className="link" href={'/providers/'+q.provider_id}>{q.provider}</Link></h3><p className="provider-long-text">{q.description}</p></div><div className="work-quote-price"><b>{money(q.price)}</b><span>{q.days} өдөр</span>{q.warranty_months!=null&&<span>Баталгаа · {q.warranty_months} сар</span>}{canAccept&&<button className="btn small" disabled={busy} onClick={()=>{if(confirm(q.provider+' — '+money(q.price)+', '+q.days+' өдөр. Энэ гүйцэтгэгчийг сонгох уу?'))run('/accept',{quote_id:q.id,version:q.version})}}>Сонгох</button>}</div></article>)}</div>:<Empty text={provider?'Та санал илгээгээгүй байна.':'Одоогоор харагдах санал байхгүй.'}/>}
  {provider&&order.status==='open'&&(!myQuote?<QuoteForm onSave={async v=>{await api('/orders/'+id+'/quotes',{method:'POST',body:v});await load()}}/>:editing?<QuoteForm quote={order.quotes[0]} onCancel={()=>setEditing(false)} onSave={async v=>{await api('/orders/'+id+'/quotes',{method:'PATCH',body:v});await load();setEditing(false)}}/>:<div className="actions"><button type="button" className="btn secondary" onClick={()=>setEditing(true)}>Саналаа засах</button></div>)}
- </div>
+ </div>}
  {selected&&order.selected_id&&<div className="panel"><Heading title="Гүйцэтгэгч сонгогдсон"/><p>Тохирсон үнэ: <strong>{money(order.agreed_price)}</strong></p><ButtonLink href={'/providers/'+order.selected_id} secondary>Гүйцэтгэгчийн профайл</ButtonLink></div>}
  {selected&&(owner||order.selected_id===user.id)&&<ProjectManager key={id} id={id} onReady={()=>setProjectReady(true)}/>}
  {order.peers.length>0&&<Chat order={order} user={user} initialPeer={peer} settled={projectReady||!selected||!(owner||order.selected_id===user.id)}/>}

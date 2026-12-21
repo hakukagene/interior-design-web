@@ -136,7 +136,9 @@ export default function Console({ view = 'dashboard' }) {
                     {toggle[r[toggle[0]] ? 1 : 2]}
                   </Action>
                 )}
-                {view === 'categories' && (
+                {view==='companies'&&r.document&&<><a className="link" target="_blank" rel="noreferrer" href={'/api/media/'+r.document}>Баримт нээх · {r.label}</a>
+ <Action run={async()=>{await post('/credential/review',{id:r.id,name:r.name,document:r.document,label:r.label,approved:!r.approved});await reload()}}>{r.approved?'Баримтын баталгааг цуцлах':'Баримт батлах'}</Action></>}
+ {view === 'categories' && (
                   <AsyncForm onSave={(v) => save(r.id, v.value)}>
                     <Field name="value" label="Нэр өөрчлөх" defaultValue={r.name} />
                   </AsyncForm>

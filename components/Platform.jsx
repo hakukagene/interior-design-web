@@ -1,4 +1,6 @@
 'use client';
+import {PublicJob} from './JobBrief';
+import {ShopSession} from './Shop';
 import {Notifications} from './Member';
 import {Office} from './Office';
 import Console from './Console';
@@ -50,13 +52,14 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
  else if(area==='marketplace')screen=<Marketplace key={JSON.stringify({...query,item:undefined})} query={query} items={items} loading={!listingsReady} loadError={listingsError}/>;
  else if(area==='services'&&id)screen=<DataScreen path={'/listings/'+id}>{item=><ListingDetail key={item.id} items={items} item={item}/>}</DataScreen>;
  else if(area==='providers'&&!id)screen=<DataScreen path="/providers">{providers=><Providers providers={providers} user={user}/>}</DataScreen>;
- else if(area==='providers'&&id)screen=<DataScreen path={'/providers/'+id}>{provider=><Provider key={provider.id} provider={provider} user={user}/>}</DataScreen>;
+ else if(area==='providers'&&id)screen=<DataScreen path={'/providers/'+id}>{provider=><Provider key={provider.id+(extra||"")} workId={extra} provider={provider} user={user}/>}</DataScreen>;
  else if(area==='login'||area==='register')screen=<Auth key={area+':'+query.role} initialRole={['org','free'].includes(query.role)?query.role:'customer'} register={area==='register'} next={query.next} onUser={setUser}/>;
  else if(area==='profile')screen=requireRole(null,user&&<Profile user={user} onUser={setUser}/>);
  else if(area==='tenders'&&!id)screen=<DataScreen path="/opportunities">{items=>user?<DataScreen path="/orders">{own=><Tenders key={user.id+':'+(query.view||'')} items={items} user={user} orders={own} initialView={query.view}/>}</DataScreen>:<Tenders items={items} user={null}/>}</DataScreen>;
  else if(area==='progress')screen=user?<DataScreen path="/orders">{own=><Progress key={user.id} user={user} orders={own}/>}</DataScreen>:<Progress user={null}/>;
  else if(area==='orders'&&id==='new')screen=customerOrGuest(query.listing?<DataScreen path={'/listings/'+query.listing}>{listing=><NewOrder key={here} preset={query} type="direct" listing={listing} user={user} path={here}/>}</DataScreen>:query.provider?<DataScreen path={'/providers/'+query.provider}>{provider=><NewOrder key={here} preset={query} type="direct" provider={provider} user={user} path={here}/>}</DataScreen>:<div className="panel">Эхлээд үйлчилгээ эсвэл гүйцэтгэгч сонгоно уу. <ButtonLink href="/marketplace">Зах зээл</ButtonLink> <ButtonLink href="/providers" secondary>Гүйцэтгэгчид</ButtonLink></div>);
  else if((area==='rfq'||area==='tenders')&&id==='new')screen=customerOrGuest(<NewOrder key={area} type={area==='rfq'?'rfq':'tender'} user={user} path={here}/>);
+ else if(area==='tenders'&&id)screen=<DataScreen path={'/public-jobs/'+id}>{job=><PublicJob job={job} user={user}/>}</DataScreen>;
  else if(area==='orders'&&id)screen=requireRole(null,user&&<OrderDetail key={id} id={id} user={user} peer={query.peer}/>);
  else if(area==='projects')screen=user?<DataScreen path="/orders">{own=><Projects key={user.id} user={user} orders={own}/>}</DataScreen>:<Projects user={null}/>;
  else if(['orders','rfq','tenders'].includes(area))screen=requireRole(null,user&&<Orders items={['org','free'].includes(user.role)?orders.filter(o=>isOwnWork(o,user)):orders} user={user} type={area==='rfq'?'rfq':area==='tenders'?'tender':undefined}/>);
@@ -85,7 +88,7 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
    <main className={(area==='marketplace'||area==='providers'&&!id)?'wrap content-wrap marketplace-wrap':area?'wrap content-wrap':'landing-main'}>
      {error&&<div className="error service-error" role="alert">{error} <button className="btn secondary small" onClick={reload}>Дахин оролдох</button></div>}
      {area&&user&&<TenderAlerts key={user.id}/>}
-     {screen}
+     <ShopSession key={user?.id||'guest'} user={user}>{screen}</ShopSession>
      {area&&<footer className="footer"><span>INTERIOR CONNECTION</span><span>Интерьер ба барилгын нэгдсэн платформ</span></footer>}
    </main>
  </div>

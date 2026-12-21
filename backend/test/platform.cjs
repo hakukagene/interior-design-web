@@ -286,6 +286,155 @@ async function test() {
   await call('auth/code', c.cookie, { purpose: 'verify' });
   assert.equal((await call('auth/redeem', c.cookie, { purpose: 'verify', code })).verified_email, true);
   await call('auth/redeem', c.cookie, { purpose: 'verify', code }, 400);
+  {
+    // Two sellers, two options against the same stock, one cart confirmation.
+    const product = {
+      kind: 'Бүтээгдэхүүн',
+      cat: 1,
+      loc: 'UB',
+      title: 'Desk',
+      description: 'Oak',
+      stock: 4,
+      price: 500,
+      deliveryFee: 50,
+      deliveryDays: 2,
+    };
+    const x = await call('listings', b.cookie, product, 201);
+    const y = await call('listings', c.cookie, { ...product, title: 'Lamp' }, 201);
+    await call('coupons/' + x.id, c.cookie, { code: 'ABC', discount: 10 }, 403);
+    await call('coupons/' + x.id, b.cookie, { code: 'ABC', discount: 10 });
+    const basket = [
+      { id: x.id, qty: 2, options: 'Oak' },
+      { id: x.id, qty: 1, options: 'Pine' },
+      { id: y.id, qty: 1 },
+    ];
+    const cart = await call('cart', a.cookie, { revision: 0, items: basket });
+    await call('cart', a.cookie, { revision: 0, items: [] }, 409);
+    assert.equal((await call('cart', a.cookie)).items.length, 3);
+    const request = {
+      revision: cart.revision,
+      pickup: false,
+      code: 'abc',
+      phone: '99112233',
+      address: 'Ulaanbaatar 1',
+    };
+    const quote = await call('cart/quote', a.cookie, request);
+    assert.equal(quote.total, 1950);
+    await call('cart/checkout', a.cookie, { ...request, quote: { ...quote, total: 1 } }, 409);
+    await call('listings/' + y.id, c.cookie, { ...product, stock: 0 }, 200, 'PATCH');
+    await call('cart/checkout', a.cookie, { ...request, quote }, 409);
+    assert.equal((await call('listings/' + x.id)).details.stock, 4);
+    await call('listings/' + y.id, c.cookie, { ...product, title: 'Lamp' }, 200, 'PATCH');
+    const receipt = await call('cart/checkout', a.cookie, { ...request, quote });
+    assert.equal(receipt.orders.length, 2);
+    await call('cart/checkout', a.cookie, { ...request, quote }, 409);
+    assert.equal((await call('cart', a.cookie)).items.length, 0);
+    assert.equal((await call('listings/' + x.id)).details.stock, 1);
+    const desk = receipt.orders.find((i) => i.title === 'Desk').id,
+      lamp = receipt.orders.find((i) => i.title === 'Lamp').id;
+    await call('orders/' + desk, c.cookie, null, 403);
+    await call('orders/' + lamp + '/cancel', a.cookie, {}, 201);
+    assert.equal((await call('listings/' + y.id)).details.stock, 4);
+    await call('shipments/' + desk, a.cookie, { step: 0 }, 403);
+    await call('shipments/' + desk, b.cookie, { step: 0 });
+    await call('shipments/' + desk, b.cookie, { step: 1, tracking: 'Courier' });
+    await call('shipments/' + desk, b.cookie, { step: 2 }, 403);
+    await call('shipments/' + desk, a.cookie, { step: 2 });
+    await call('product-reviews/' + desk, a.cookie, { stars: 5, body: 'OK' });
+    assert.equal((await call('products/' + x.id)).reviews[0].stars, 5);
+    assert.ok((await call('listings?min=499&max=501')).every((p) => p.price === 500));
+    const pic = await call('media', b.cookie, { name: 'test.png', public: true, data: 'iVBORw0KGgo=' });
+    const profile = await call(
+      'provider-profile',
+      b.cookie,
+      { studio: { dates: ['2099-01-01'] }, portfolio: [{ title: 'Desk room', photos: [pic.url] }] },
+      200,
+      'PATCH',
+    );
+    assert.ok(profile.portfolio[0].id);
+    assert.equal((await call('providers')).find((p) => p.id === b.id).gallery[0], pic.url);
+    await call('following', a.cookie, { id: b.id, enable: true });
+    assert.ok((await call('following', a.cookie)).includes(b.id));
+    const book = {
+      title: 'Visit',
+      provider_id: b.id,
+      type: 'direct',
+      description: 'Work',
+      cat: 1,
+      loc: 'UB',
+      budget: 1000,
+      booked_day: '2099-01-01',
+    };
+    const visit = await call('orders', a.cookie, book, 201);
+    await call('orders', a.cookie, book, 409);
+    assert.deepEqual((await call('providers/' + b.id)).busy, ['2099-01-01']);
+    await call('orders/' + visit.id + '/decline', b.cookie, {}, 201);
+    assert.deepEqual((await call('providers/' + b.id)).busy, []);
+    const document = await call('media', b.cookie, { name: 'license.pdf', data: 'JVBERi0=' });
+    await call('credential', b.cookie, { label: 'License', document: document.id });
+    assert.equal(
+      (await fetch(root + 'media/' + document.id, { headers: { cookie: c.cookie } })).status,
+      403,
+    );
+    assert.equal(
+      (await fetch(root + 'media/' + document.id, { headers: { cookie: admin.cookie } })).status,
+      200,
+    );
+    await call('credential/review', admin.cookie, {
+      label: 'License',
+      name: b.name,
+      id: b.id,
+      document: document.id,
+      approved: true,
+    });
+    assert.equal((await call('providers/' + b.id)).credential, 'License');
+    const job = {
+      title: 'Fit out',
+      description: '2 м²',
+      type: 'tender',
+      deadline: '2099-01-10',
+      budget: 600000,
+      cat: 1,
+      loc: 'UB',
+      area_m2: 30.5,
+      plan_id: pic.id,
+    };
+    await call('orders', a.cookie, job, 400);
+    const plan = await call('media', a.cookie, { name: 'plan.png', public: true, data: 'iVBORw0KGgo=' });
+    const tenderJob = await call('orders', a.cookie, { ...job, plan_id: plan.id }, 201);
+    const brief = await call('public-jobs/' + tenderJob.id);
+    assert.equal(Number(brief.area_m2), 30.5);
+    assert.equal(brief.plan_id, plan.id);
+    assert.equal(brief.owner_id, undefined);
+    await call('public-jobs/' + desk, '', null, 404);
+    await call('watches', b.cookie, { id: tenderJob.id, enable: true });
+    assert.ok((await call('watches', b.cookie)).includes(tenderJob.id));
+    await pool.query("UPDATE orders SET deadline=now()+interval '1 hour' WHERE id=$1", [tenderJob.id]);
+    for (let n = 0; n < 2; n++) await require('../src/reminders')((sql) => pool.query(sql));
+    assert.equal(
+      (await pool.query('SELECT * FROM closing_reminders WHERE job=$1', [tenderJob.id])).rowCount,
+      2,
+    );
+    const bid = await call(
+      'orders/' + tenderJob.id + '/quotes',
+      b.cookie,
+      { price: 513000, days: 12, warranty_months: 8, description: 'Test' },
+      201,
+    );
+    await pool.query("UPDATE orders SET deadline=now()-interval '1 minute' WHERE id=$1", [tenderJob.id]);
+    await call(
+      'orders/' + tenderJob.id + '/accept',
+      a.cookie,
+      { quote_id: bid.id, version: bid.version },
+      201,
+    );
+    const draft = (await call('projects/' + tenderJob.id, b.cookie)).project;
+    assert.equal(draft.award.price, 513000);
+    assert.equal(draft.terms.days, 12);
+    assert.equal(draft.terms.warranty_months, 8);
+    assert.equal(draft.approvals.customer, false);
+    assert.equal((await call('orders', a.cookie)).find((r) => r.id === desk).project_status, 'completed');
+  }
   const reset = { purpose: 'reset', address: c.email };
   await call('auth/code', '', reset);
   await call('auth/redeem', '', { ...reset, code, password: 'reset-example' });

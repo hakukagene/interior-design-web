@@ -51,6 +51,11 @@ function createLifecycle({q,one,tx,user,origin,fail,str,num,uuid}){
  async function workspace(o,db){
   const offer=await one('SELECT days,warranty_months FROM quotes WHERE order_id=$1 AND provider_id=$2',[o.id,o.selected_id],db);
   const fresh={version:0,status:'planning',terms:{scope:o.description,days:offer?.days||30,start:'',warranty_months:offer?.warranty_months??0,payment_terms:''},approvals:{customer:false,provider:false},milestones:[],payments:[],tickets:[],review:null,completed_at:null,completion_note:'',events:[]};
+  if(o.type==='tender'&&offer){
+   fresh.terms.start=new Date(Date.now()+28800000).toISOString().slice(0,10);
+   fresh.terms.payment_terms='Тохирсон үнэ '+o.agreed_price+'₮. Төлбөрийн хуваарийг хоёр тал батална.';
+   fresh.award={title:o.title,location:o.loc,area:o.area_m2,price:o.agreed_price,provider:o.selected_id};
+  }
   await db.query('INSERT INTO project_workspaces(order_id,data) VALUES($1,$2::jsonb) ON CONFLICT(order_id) DO NOTHING',[o.id,JSON.stringify(fresh)]);
   return (await one('SELECT data FROM project_workspaces WHERE order_id=$1 FOR UPDATE',[o.id],db)).data;
  }
@@ -156,7 +161,7 @@ function createLifecycle({q,one,tx,user,origin,fail,str,num,uuid}){
    if(description.length>6000)fail(400,'Нийтлэх тайлбар 6000 тэмдэгтээс хэтэрсэн. Зардлын нэр, тайлбараа товчилно уу.');
    return tx(async db=>{
     await storePlan(db,u.id,b.plan.id,p);
-    return one('INSERT INTO orders(owner_id,type,title,cat,budget,loc,description,deadline) VALUES($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *',[u.id,type,p.title,cat,p.total,p.location,description,deadline],db);
+    return one('INSERT INTO orders(owner_id,type,title,cat,budget,loc,description,deadline,area_m2) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *',[u.id,type,p.title,cat,p.total,p.location,description,deadline,p.area],db);
    });
   },
 

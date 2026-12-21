@@ -48,7 +48,12 @@ export function MarketFilters({ filter, set, counts, status, locations, mode, sw
         })}
       </div>
       <div className="dz-bar">
-        <Segments label="Төрөл" options={kindOptions} value={filter.kind} onChange={(v) => set('kind', v)} />
+        <Segments
+          label="Төрөл"
+          options={kindOptions}
+          value={filter.kind}
+          onChange={(v) => set('kind', v)}
+        />
         <div className="dz-count">
           <span role="status">{status}</span>
           <details className="dz-tools">
@@ -80,6 +85,34 @@ export function MarketFilters({ filter, set, counts, status, locations, mode, sw
             </button>
           )}
         </div>
+        <details className="dz-tools price-range">
+          <summary>Үнэ{filter.min || filter.max ? ' •' : ' ▾'}</summary>
+          <div>
+            {[
+              ['min', 'Доод үнэ'],
+              ['max', 'Дээд үнэ'],
+            ].map(([k, label]) => (
+              <label key={k}>
+                {label} (₮)
+                <input
+                  type="number"
+                  min="0"
+                  max="2000000000"
+                  value={filter[k]}
+                  onChange={(e) => set(k, e.target.value)}
+                />
+              </label>
+            ))}
+            <button
+              onClick={() => {
+                set('min', '');
+                set('max', '');
+              }}
+            >
+              Арилгах
+            </button>
+          </div>
+        </details>
         <Pick
           label="Байршил"
           all="Бүх байршил"

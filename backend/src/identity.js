@@ -177,7 +177,7 @@ module.exports = ({ q, one, tx, user, origin, fail, str, uuid, loginSession, pub
         if (
           await one(
             `SELECT 1 FROM orders o LEFT JOIN project_workspaces w ON w.order_id=o.id
-     WHERE $1 IN(o.owner_id,o.selected_id,o.target_id) AND (o.status IN ('open','closed') OR o.status='selected' AND w.data->>'status' IS DISTINCT FROM 'completed')`,
+     WHERE $1 IN(o.owner_id,o.selected_id,o.target_id) AND (o.status IN ('open','closed') OR o.status='selected' AND w.data->>'status' IS DISTINCT FROM 'completed' AND NOT (coalesce(o.shipment->>'step','0')='3' AND coalesce(w.data->>'status','planning')='planning'))`,
             [u.id],
             db,
           )
@@ -191,7 +191,7 @@ module.exports = ({ q, one, tx, user, origin, fail, str, uuid, loginSession, pub
           sessions: 'user_id',
           customer_plans: 'user_id',
           room_plans: 'user_id',
-          favorites: 'uid',
+          favorites: 'uid', carts: 'uid', credentials_review: 'provider', watches: 'uid', follows: 'provider=$1 OR uid', product_reviews: 'uid',
           subscriptions: 'uid',
           provider_profiles: 'user_id',
           resources: 'org',

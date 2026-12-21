@@ -148,6 +148,7 @@ module.exports = ({ q, one, user, origin, fail, str, uuid, access, peers }) => {
       const u = await user(req);
       if (
         u.id !== f.owner_id &&
+        !(u.role==='admin'&&await one('SELECT 1 FROM credentials_review WHERE document=$1',[id])) &&
         !(await one("SELECT 1 FROM messages WHERE attachment->>'id'=$1 AND recipient_id=$2", [id, u.id]))
       )
         fail(403, 'Эрхгүй');

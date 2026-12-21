@@ -1,10 +1,12 @@
 'use client';
 import { api } from '../lib/api';
-import { Favorite } from './Member';
+import { useCart } from './Checkout';
+import { Photo } from './designs/shared';
+import { Favorite, useData } from './Member';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useShop, Basket, Choices, Gallery, MarketMap } from './Shop';
 import { categories, money } from '../lib/api';
-import { Art, Heading, ButtonLink, Cards } from './UI';
+import { Heading, ButtonLink, Cards } from './UI';
 import { readFilters, filterListings } from './designs/filters';
 import { MarketFilters, Listings } from './designs/market';
 import { Nothing } from './designs/shared';
@@ -76,7 +78,8 @@ export function useListingDialog(query, items) {
 }
 
 export function Marketplace({ items: initial, query, loading = false, loadError = false }) {
-  const { saved, cart, recent } = useShop();
+  const { saved, recent } = useShop();
+  const { cart } = useCart();
   const [mode, modeSet] = useState(query.basket ? 'basket' : 'all');
   const [area, areaSet] = useState(null);
   const [limit, setLimit] = useState(15);
@@ -91,6 +94,8 @@ export function Marketplace({ items: initial, query, loading = false, loadError 
     kind: filter.kind,
     loc: filter.loc,
     sort: filter.sort,
+    min: filter.min,
+    max: filter.max,
   }).toString();
   const source = mode === 'all' ? params : 'collection';
   const request = useRef(null);
@@ -237,14 +242,16 @@ export function Marketplace({ items: initial, query, loading = false, loadError 
   );
 }
 export function ListingDetail({ item, items = [] }) {
+  const [extra] = useData('/products/' + item.id);
+  const similar = extra?.similar || items.filter((i) => i.cat === item.cat && i.id !== item.id).slice(0, 3);
   return (
     <>
       <Favorite kind="product" item={item.id} />
       <Heading title={item.title} sub={categories[item.cat]} />
-      <div className="grid2">
+      <div className="grid2 store-product">
         <Gallery item={item}>
           <div className="card detail-art">
-            <Art cat={item.cat} />
+            <Photo cat={item.cat} />
           </div>
         </Gallery>
         <div className="panel" style={{ marginTop: 0 }}>
@@ -253,7 +260,9 @@ export function ListingDetail({ item, items = [] }) {
             {money(item.price)} {item.unit}
           </h2>
           <p>{item.description}</p>
-          <p>{item.loc}</p>
+          <p>
+            {item.provider} · {item.loc}
+          </p>
           <Choices item={item} />
           <div className="actions">
             <ButtonLink href={'/providers/' + item.owner_id} secondary>
@@ -262,10 +271,24 @@ export function ListingDetail({ item, items = [] }) {
           </div>
         </div>
       </div>
-      {items.some((i) => i.cat === item.cat && i.id !== item.id) && (
+      {item.kind === 'Бүтээгдэхүүн' && extra && (
+        <section className="store-reviews">
+          <h3>Худалдан авагчдын үнэлгээ · {extra.reviews.length}</h3>
+          {extra.reviews.map((r, i) => (
+            <article key={i}>
+              <b>
+                ★ {r.stars} · {r.name}
+              </b>
+              <p>{r.body}</p>
+            </article>
+          ))}
+          {!extra.reviews.length && <p>Энэ бараанд хараахан үнэлгээ өгөөгүй байна.</p>}
+        </section>
+      )}
+      {similar.length > 0 && (
         <section>
           <h3>Төстэй саналууд</h3>
-          <Cards items={items.filter((i) => i.cat === item.cat && i.id !== item.id).slice(0, 3)} />
+          <Cards items={similar} />
         </section>
       )}
     </>

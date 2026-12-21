@@ -7,6 +7,7 @@ import {ButtonLink,Empty} from './UI';
 
 export const workTypes={direct:'Шууд захиалга',rfq:'Үнийн санал',tender:'Тендер'};
 export function workStatus(o){
+ if(o.shipment&&o.status==='selected')return ['Илгээсэн','Захиалга баталсан',o.shipment.pickup?'Авахад бэлэн':'Хүргэлтэд гарсан','Хүлээн авсан'][o.shipment.step];
  if(o.status==='selected')return ({planning:'Нөхцөл батлах',active:'Хэрэгжиж буй',inspection:'Хүлээн авах',completed:'Дууссан'})[o.project_status]||'Гүйцэтгэгч сонгосон';
  if(['cancelled','declined'].includes(o.status))return statuses[o.status];
  if(o.status==='closed')return o.type==='tender'?'Сонгон шалгаруулах':'Хаагдсан';
@@ -28,10 +29,10 @@ function WorkCard({order:o,project=false,canOpen=false,guest=false}){
    {o.deadline&&<div><dt>Тендер хаах</dt><dd>{deadlineLabel(o.deadline)}</dd></div>}
    {project&&o.selected_provider&&<div><dt>Гүйцэтгэгч</dt><dd>{o.selected_provider}</dd></div>}
   </dl>
-  {project&&o.status==='selected'&&o.project_progress!=null&&<div className="work-card-progress"><div className="split"><span>Батлагдсан гүйцэтгэл</span><b>{o.project_progress}%</b></div><div className="lifecycle-progress"><span style={{width:o.project_progress+'%'}}/></div></div>}
+  {project&&!o.shipment&&o.status==='selected'&&o.project_progress!=null&&<div className="work-card-progress"><div className="split"><span>Батлагдсан гүйцэтгэл</span><b>{o.project_progress}%</b></div><div className="lifecycle-progress"><span style={{width:o.project_progress+'%'}}/></div></div>}
   <div className="work-card-actions">
    <button type="button" className="work-text-button" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'Товчлох ↑':'Ажлын тайлбар ↓'}</button>
-   {canOpen?<ButtonLink href={'/orders/'+o.id}>{project&&o.status==='selected'?'Төслийг удирдах':['closed','selected'].includes(o.status)?'Санал, үр дүн':'Дэлгэрэнгүй'} →</ButtonLink>:guest?<ButtonLink href={withNext('/login','/orders/'+o.id)} secondary>Нэвтрэх →</ButtonLink>:null}
+   {canOpen?<ButtonLink href={'/orders/'+o.id}>{o.shipment?'Захиалгын явц':project&&o.status==='selected'?'Төслийг удирдах':['closed','selected'].includes(o.status)?'Санал, үр дүн':'Дэлгэрэнгүй'} →</ButtonLink>:guest?<ButtonLink href={withNext('/login','/orders/'+o.id)} secondary>Нэвтрэх →</ButtonLink>:null}
   </div>
  </article>;
 }
