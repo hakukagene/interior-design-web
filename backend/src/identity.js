@@ -21,10 +21,11 @@ const deliver = async (to, text) =>
   mail.sendMail({ from: env.MAIL_FROM, to: { address: to, name: '' }, subject: 'Interior Connection', text });
 module.exports = ({ q, one, tx, user, origin, fail, str, uuid, loginSession, publicUser, disconnect }) => {
   const available = () => ({
-    google: !!google,
+    google: !!google && (env.NODE_ENV!=='production'||env.PUBLIC_ORIGIN.startsWith('https://')),
+    support:require('./publicServices')().support,
     sms: !!(sms && env.OTP_SECRET),
     email: !!(mail && env.MAIL_FROM && env.OTP_SECRET),
-    push: (env.VAPID_PRIVATE_KEY && env.VAPID_PUBLIC_KEY) || null,
+    push: (env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT && env.VAPID_PUBLIC_KEY) || null,
   });
   async function challenge(req) {
     origin(req);
@@ -65,9 +66,17 @@ module.exports = ({ q, one, tx, user, origin, fail, str, uuid, loginSession, pub
           signal: AbortSignal.timeout(8000),
         });
         if (!r.ok) throw Error();
-      } else await deliver(target, text);
+        if(r.headers.get('content-type')?.includes('application/json')){
+          const result=await r.json();
+          if(result?.ok===false||result?.success===false||result?.error)throw Error();
+        }
+      } else {
+        const result=await deliver(target,text);
+        if(result?.rejected?.length||result?.accepted?.length===0)throw Error();
+      }
     } catch {
-      fail(503, 'Код илгээж чадсангүй');
+      await q('DELETE FROM challenges WHERE target=$1 AND purpose=$2 AND digest=$3',[target,purpose,digest(target,purpose,code)]);
+      fail(503, 'Код илгээж чадсангүй. Дахин оролдоно уу.');
     }
     return { ok: true };
   }
@@ -115,7 +124,7 @@ module.exports = ({ q, one, tx, user, origin, fail, str, uuid, loginSession, pub
     return purpose === 'verify' ? publicUser(result) : loginSession(result, req, res);
   }
   function start(req, res) {
-    if (!google) fail(503, 'Google тохируулаагүй');
+    if (!available().google) fail(503, 'Google тохируулаагүй');
     const state = randomBytes(32).toString('hex');
     res.cookie('ic_state', state, {
       httpOnly: true,
@@ -132,7 +141,7 @@ module.exports = ({ q, one, tx, user, origin, fail, str, uuid, loginSession, pub
       .find((x) => x.startsWith('ic_state='))
       ?.slice(9);
     res.clearCookie('ic_state', { path: '/api/auth/google' });
-    if (!google || !state || state !== req.query.state || typeof req.query.code !== 'string')
+    if (!available().google || !state || state !== req.query.state || typeof req.query.code !== 'string')
       fail(400, 'Google хүсэлт буруу');
     let data;
     try {

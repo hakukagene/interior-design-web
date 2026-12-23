@@ -55,7 +55,7 @@ require('nodemailer').createTransport = () => ({
 });
 const gateway = require('../src/gateways');
 Object.assign(gateway, {
-  options: () => ({ qpay: true }),
+  options: () => ({ qpay: true, socialpay:true }),
   checkout: async (i) => ({ id: i.id, qr: 'TEST' }),
   check: async (i) => 'test' + i.id,
   receipt: async () => ({ id: 'demo' }),
@@ -154,6 +154,16 @@ async function test() {
     { type: 'direct', listing_id: item.id, loc: 'UB', budget: 1000, title: 'Order', description: 'test' },
     201,
   );
+  assert.equal(order.order_details.quantity,1);
+  const direct={type:'direct',listing_id:item.id,loc:'UB',budget:1000,title:'Order',description:'test'};
+  await call('orders',a.cookie,{...direct,quantity:0.5},400);
+  const rental=await call('listings',b.cookie,{kind:'Түрээс',title:'Drill',cat:4,unit:'/ хоног',price:100,loc:'UB',description:'Test'},201);
+  const rent={...direct,listing_id:rental.id,quantity:2};
+  await call('orders',a.cookie,rent,400);
+  await call('orders',a.cookie,{...rent,rental_day:'2020-01-01'},400);
+  const booked=await call('orders',a.cookie,{...rent,rental_day:'2099-01-01',options:'Blue'},201);
+  assert.equal(booked.order_details.rental_day,'2099-01-01');
+  assert.equal(booked.order_details.options,'Blue');
   const path = 'orders/' + order.id,
     chat = path + '/messages';
   const attach = await call('media', a.cookie, {
@@ -275,6 +285,64 @@ async function test() {
   await call(contract, c.cookie, null, 403);
   await call(contract, a.cookie, { digest, consent: true, signer: a.name });
   assert.equal((await call(contract, b.cookie)).signatures.length, 1);
+  const stageId=(await call('projects/'+order.id,a.cookie)).project.milestones[0].id;
+  await update(b,'begin',{id:stageId},409);
+  await call(contract,b.cookie,{digest,consent:true,signer:b.name});
+  await update(b,'submit',{id:stageId,note:'Too early'},409);
+  await update(b,'daily',{id:stageId,day:terms.start,note:'Too early'},409);
+  await update(b,'expense',{id:stageId,kind:'material',title:'QA',unit:'m',quantity:1,rate:50},409);
+  const cancelPath=path+'/cancel';
+  await call(cancelPath,a.cookie,{action:'ask'},201);
+  await update(b,'begin',{id:stageId},409);
+  await update(b,'expense',{id:stageId,kind:'material',title:'QA',unit:'m',quantity:1,rate:50},409);
+  await call(cancelPath,b.cookie,{action:'reject'},201);
+  await update(b,'begin',{id:stageId});
+  await call(cancelPath,a.cookie,{action:'ask'},409);
+  const retryBill={stage:'advance',order:order.id,amount:400};
+  const duplicate=await Promise.all([1,2].map(()=>call('billing',b.cookie,retryBill)));
+  assert.equal(duplicate[0].id,duplicate[1].id);
+  await call('billing/'+duplicate[0].id,b.cookie,{action:'cancel'});
+  const keyed={...retryBill,request_key:randomUUID()};
+  const issued=await call('billing',b.cookie,keyed);
+  assert.equal((await call('billing',b.cookie,keyed)).id,issued.id);
+  await call('billing',b.cookie,{...keyed,amount:500},409);
+  await call('billing/'+issued.id,b.cookie,{action:'cancel'});
+  const lateSocial=await call('billing',b.cookie,{...retryBill,request_key:randomUUID()});
+  const lateURL='billing/'+lateSocial.id;
+  await call(lateURL,a.cookie,{action:'pay',gateway:'socialpay'});
+  await call(lateURL,a.cookie,{action:'review'});
+  const inquiry=gateway.check;
+  gateway.check=async()=>gateway.VOIDED;
+  await call(lateURL,admin.cookie,{action:'resolve',verified:true,reference:'QA-SOCIAL-VOID'});
+  gateway.check=inquiry;
+  await Promise.all([call(lateURL,admin.cookie,{action:'recheck'}),call(lateURL,a.cookie,{action:'check'})]);
+  assert.equal((await call('billing',a.cookie)).invoices.find(i=>i.id===lateSocial.id).status,'refund_requested');
+  await call(lateURL,admin.cookie,{action:'manualRefund',verified:true,reference:'QA-SOCIAL-RETURN'});
+  const repeated='billing/'+(await call('billing',b.cookie,{...retryBill,request_key:randomUUID()})).id;
+  await call(repeated,a.cookie,{action:'pay',gateway:'socialpay'});
+  await call(repeated,a.cookie,{action:'review'});
+  gateway.check=async()=>gateway.VOIDED;
+  for(const reference of ['qa-social-void','QA-SOCIAL-RETURN']){
+    await call(repeated,admin.cookie,{action:'resolve',verified:true,reference},409);
+  }
+  await call(repeated,admin.cookie,{action:'resolve',verified:true,reference:'QA-VOID-2'});
+  gateway.check=inquiry;
+  const stalled=await call('billing', b.cookie, { stage:'advance',order:order.id,amount:700 });
+  const route='billing/'+stalled.id;
+  await call(route,a.cookie,{action:'pay',gateway:'qpay'});
+  await call(route,a.cookie,{action:'review'});
+  const check=gateway.check;
+  gateway.check=async()=>null;
+  const resolve={action:'resolve',verified:true,reference:'QA-VOID'};
+  await call(route,a.cookie,resolve,409);
+  await call(route,admin.cookie,{...resolve,verified:false},409);
+  await call(route,admin.cookie,resolve,409);
+  gateway.check=async()=>gateway.VOIDED;
+  await call(route,admin.cookie,resolve);
+  gateway.check=check;
+  await call('settle/'+stalled.id);
+  await call('settle/'+stalled.id);
+  await call(route,admin.cookie,{action:'refund'});
   const invoice = await call('billing', b.cookie, { stage: 'advance', order: order.id, amount: 700 });
   await update(a, 'payment_record', { amount: 400, note: 'Transfer' }, 409);
   await call('billing/' + invoice.id, c.cookie, { action: 'pay', gateway: 'qpay' }, 403);
@@ -283,6 +351,30 @@ async function test() {
   await call('billing/' + invoice.id, a.cookie, { action: 'request' });
   await call('billing/' + invoice.id, admin.cookie, { action: 'refund' });
   assert.equal((await call('projects/' + order.id, b.cookie)).project.payments[0].status, 'refunded');
+  const social=await call('billing', b.cookie, {stage:'advance',order:order.id,amount:500});
+  const pathSocial='billing/'+social.id;
+  await call(pathSocial,a.cookie,{action:'pay',gateway:'socialpay'});
+  await call(pathSocial,a.cookie,{action:'review'});
+  await call(pathSocial,admin.cookie,resolve);
+  await call(pathSocial,a.cookie,{action:'request'});
+  const manual={action:'manualRefund',verified:true,reference:'QA-REFUND'};
+  await call(pathSocial,admin.cookie,manual);
+  await call(pathSocial,admin.cookie,manual,409);
+  assert.equal((await call('projects/'+order.id,b.cookie)).project.payments.at(-1).status,'refunded');
+  const financial=async()=> (await call('projects/'+order.id,a.cookie)).finance;
+  assert.equal((await financial()).state,'due');
+  await update(b,'submit',{id:stageId,note:'OK'});
+  await update(a,'approve',{id:stageId});
+  await update(b,'finish_request',{note:'OK'});
+  await update(a,'finish_approve',{quality:true,scope:true,handover:true});
+  assert.equal((await financial()).balance,1000);
+  await update(a,'payment_record',{amount:1000,note:'QA'});
+  assert.equal((await financial()).state,'pending');
+  const transfer=(await call('projects/'+order.id,b.cookie)).project.payments.at(-1);
+  await update(b,'payment_confirm',{id:transfer.id});
+  assert.equal((await financial()).state,'closed');
+  await update(a,'dispute',{kind:'payment',note:'Verify'});
+  assert.equal((await financial()).state,'disputed');
   await call('auth/code', c.cookie, { purpose: 'verify' });
   assert.equal((await call('auth/redeem', c.cookie, { purpose: 'verify', code })).verified_email, true);
   await call('auth/redeem', c.cookie, { purpose: 'verify', code }, 400);
@@ -299,6 +391,11 @@ async function test() {
     'PATCH',
   );
   await call('auth/me', d.cookie, null, 401);
+  await call('billing/'+promo.id,b.cookie,{action:'request'});
+  await call('billing/'+promo.id,admin.cookie,{action:'refund'},409);
+  await call('billing/'+promo.id,admin.cookie,{action:'manualRefund',verified:true,reference:'QA-RECEIPT'});
+  assert.ok(!(await call('providers/'+b.id)).premium);
+  await require('./inventory.cjs')({call,a,b,admin,root,origin});
   console.log('Platform integration passed');
 }
 test()

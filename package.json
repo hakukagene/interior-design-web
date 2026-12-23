@@ -6,8 +6,13 @@
     "backend"
   ],
   "scripts": {
+    "release:verify": "node scripts/release-files.cjs --strict",
+    "release:files": "node scripts/release-files.cjs",
+    "launch:check": "node --env-file-if-exists=backend/.env backend/src/launchCheck.js",
     "dev": "next dev",
     "build": "next build",
+    "ops:check": "node --env-file-if-exists=backend/.env scripts/ops-check.cjs",
+    "start:ready": "node scripts/wait-api.mjs && next start",
     "start": "next start",
     "api": "npm run dev -w @interior/api",
     "api:start": "npm run start -w @interior/api",

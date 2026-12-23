@@ -245,7 +245,7 @@ module.exports = ({ q, one, user, origin, fail, str, uuid, access, peers }) => {
       'POST moderation': moderate,
       'GET notices': async (req) =>
         (
-          await q('SELECT * FROM notices WHERE uid=$1 ORDER BY created_at DESC LIMIT 100', [
+          await q(`SELECT * FROM notices WHERE uid=$1 ${process.env.NODE_ENV==='production'?"AND NOT EXISTS(SELECT 1 FROM orders o JOIN users u ON u.id=o.owner_id WHERE (u.is_demo OR u.email LIKE '%@demo.invalid') AND split_part(notices.href,'?',1)='/orders/'||o.id)":""} ORDER BY created_at DESC LIMIT 100`, [
             (await user(req)).id,
           ])
         ).rows,

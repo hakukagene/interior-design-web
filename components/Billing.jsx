@@ -1,4 +1,5 @@
 'use client';
+import {submitOnce} from '../lib/submission';
 import { useState } from 'react';
 import Link from 'next/link';
 import { plans } from './Office';
@@ -13,7 +14,7 @@ const labels = {
   refunded: 'Буцаан олгосон',
   refund_requested: 'Буцаалт хүссэн',
 };
-export function Contract({ id }) {
+export function Contract({ id, refresh }) {
   const path = '/contracts/' + id,
     [c, load, error] = useData(path);
   if (!c) return <p>{error || 'Уншиж байна…'}</p>;
@@ -48,10 +49,10 @@ export function Contract({ id }) {
       <Action run={() => window.print()}>Гэрээг хэвлэх / PDF</Action>
       {!c.signatures.some((x) => x.uid === c.me) && (
         <AsyncForm
-          label="Нэрээр гарын үсэг зурах"
+          label="Нэрээр зөвшөөрлөө бүртгэх"
           onSave={async (v) => {
             await post(path, { ...v, consent: true, digest: c.digest });
-            await load();
+            await load();await refresh?.();
           }}
         >
           <Field name="signer" label="Профайл дээрх бүтэн нэр" />
@@ -72,9 +73,9 @@ export function Payments({ refresh, order, project, provider, user, items = [] }
   if (!data) return <p>{error || 'Уншиж байна…'}</p>;
   const rows = data.invoices.filter((i) => !order || i.order_id === order);
   const submit = async (path, b) => {
-    const x = await post(path, b);
+    const x = path==='/billing'?await submitOnce('billing.'+data.uid,b,data=>post(path,data)):await post(path,b);
     await load();
-    if (b.action === 'check') await refresh?.();
+    if(order)await refresh?.();
     set(x.waiting ? 'Банкнаас төлбөр баталгаажаагүй байна.' : 'Шинэчлэгдлээ');
   };
   const choices = data.pricing.filter(
@@ -172,17 +173,19 @@ export function Payments({ refresh, order, project, provider, user, items = [] }
                   <Action run={() => run('cancel')}>Цуцлах</Action>
                 </>
               )}
+              {i.status==='cancelled'&&i.reconciled_at&&<Action run={()=>run('check')}>Хожуу төлбөр шалгах</Action>}
               {i.status === 'pending' && (
                 <>
-                  {payer && i.checkout?.qr && (
+                  {payer && !i.review_requested_at && i.checkout?.qr && (
                     <img width="220" alt="QPay QR код" src={'data:image/png;base64,' + i.checkout.qr} />
                   )}
-                  {payer && i.checkout?.url && (
+                  {payer && !i.review_requested_at && i.checkout?.url && (
                     <a className="btn" target="_blank" rel="noreferrer" href={i.checkout.url}>
                       SocialPay нээх
                     </a>
                   )}
                   <Action run={() => run('check')}>Төлөв шалгах</Action>
+                  {i.review_requested_at?<p>Цуцлах хүсэлтийг шалгаж байна. Дахин төлөхгүй хүлээнэ үү.</p>:<Action run={()=>run('review')}>Цуцлуулахаар шалгуулах</Action>}
                 </>
               )}
               {payer && i.status === 'paid' && <Action run={() => run('request')}>Буцаалт хүсэх</Action>}

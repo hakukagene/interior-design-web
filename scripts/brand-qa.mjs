@@ -1,12 +1,15 @@
-import { chromium } from 'playwright';
+import {createRequire} from 'node:module';
+const {chromium}=createRequire(import.meta.url)('playwright');
 import { mkdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 await mkdir('qa-screenshots',{recursive:true});
-const browser=await chromium.launch({headless:true});
+const browser=await chromium.launch({headless:true,channel:process.env.QA_BROWSER||undefined,args:['--enable-unsafe-swiftshader']});
 const failures=[];
 try {
  for(const viewport of [{width:1920,height:1080},{width:1440,height:900},{width:768,height:1024},{width:390,height:844}]){
+  if(process.env.QA_WIDTH&&viewport.width!==Number(process.env.QA_WIDTH))continue;
   const page=await browser.newPage({viewport});
+  page.setDefaultTimeout(20000);
   page.on('pageerror',e=>failures.push(e.message));
   await page.route('**/api/highlights',route=>route.fulfill({json:{
    projects:[{id:'test',name:'QA Studio',completed:2}],
@@ -15,13 +18,34 @@ try {
   }}));
   await page.goto('http://localhost:3000',{waitUntil:'domcontentloaded'});
   await page.locator('#home').waitFor();
-  assert.equal(await page.locator('[data-motion-scene]').count(),7);
-  for(const id of ['home','inspiration','planning','marketplace','professionals','projects','management']){
-   await page.locator('#'+id).scrollIntoViewIfNeeded();
-   await page.waitForTimeout(350);
+  const nav=page.locator('#home nav button'),picker=page.locator('#home select');
+  await nav.nth(6).waitFor({state:'attached'});
+  assert.equal(await nav.count(),7);
+  assert.equal(await picker.locator('option').count(),7);
+  await page.locator('#home iframe[data-ready="true"]').waitFor({state:'attached',timeout:60000});
+  const headings=new Set();
+  for(const index of [5,0,1,2,3,4,6]){
+   if(await picker.isVisible())await picker.selectOption(String(index));
+   else await nav.nth(index).click();
+   await page.locator('#home iframe[data-ready="true"]').waitFor({state:'attached',timeout:40000});
+   // A transient pose during a long smooth scroll can briefly select a room.
+   await page.waitForFunction(i=>{
+     const nav=document.querySelectorAll('#home nav button');
+     const scene=document.querySelector('#home iframe');
+     const progress=parseFloat(getComputedStyle(scene).getPropertyValue('--room-progress'));
+     return Math.abs(progress-i/(nav.length-1))<0.001&&nav[i]?.getAttribute('aria-pressed')==='true';
+   },index,{timeout:45000});
+   await page.waitForFunction(i=>document.querySelector('#room-heading')?.previousElementSibling?.textContent.trim().startsWith('0'+(i+1)+' / 07'),index);
+   assert.equal(await picker.inputValue(),String(index));
+   await page.locator('#room-heading').waitFor({state:'visible'});
+   const heading=await page.locator('#room-heading').innerText();
+   assert.ok(heading?.trim(),viewport.width+' empty heading '+index);
+   headings.add(heading);
+   const id='room-'+index;
    await page.screenshot({path:'qa-screenshots/'+viewport.width+'-'+id+'.png'});
    if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+2)) failures.push(viewport.width+' overflow '+id);
   }
+  assert.equal(headings.size,7);
   await page.getByText('QA review').waitFor();
   await page.locator('.ic-faq summary').first().click();
   assert.equal(await page.locator('.ic-faq details[open]').count(),1);
@@ -72,15 +96,20 @@ try {
   await page.getByText('♡ Хадгалах',{exact:true}).click();
   await page.getByText('Сагсанд нэмэх',{exact:true}).click();
   await page.getByText('Сагс үзэх →',{exact:true}).click();
+  await page.locator('.shop-row input').fill('0.5');
+  assert.equal(await page.locator('.shop-row a').count(),0);
   await page.locator('.shop-row input').fill('2');
   await page.locator('.shop-row a').click();
   await page.locator('input[name="quantity"]').waitFor();
+  assert.equal(await page.locator('.provider-back').getAttribute('href'),'/marketplace?basket=1');
   assert.equal(await page.locator('input[name="budget"]').inputValue(),'100000');
   assert.match(await page.locator('textarea[name="description"]').inputValue(),/Хөх/);
   const day=new Date(Date.now()+8*3600000).toISOString().slice(0,10);
-  const provider={id:'studio',role:'free',name:'Studio',verified:true,listings:[],studio:{dates:[day],team:'QA team'},portfolio:[{title:'Kitchen',before:'/journey/hero.webp',after:'/journey/home.webp'}]};
-  await page.route('**/api/providers/studio',route=>route.fulfill({json:provider}));
-  await page.goto('http://localhost:3000/providers/studio');
+  const [existing]=await (await page.request.get('http://localhost:3000/api/providers')).json();
+  assert.ok(existing,'Seed a provider for the public profile route');
+  const provider={id:existing.id,role:'free',name:'Studio',verified:true,listings:[],studio:{dates:[day],team:'QA team'},portfolio:[{title:'Kitchen',before:'/journey/hero.webp',after:'/journey/home.webp'}]};
+  await page.route('**/api/providers/'+existing.id,route=>route.fulfill({json:provider}));
+  await page.goto('http://localhost:3000/providers/'+existing.id);
   await page.locator('.studio-days button.available').click();
   assert.match(await page.locator('.studio-calendar a').getAttribute('href'),new RegExp(day));
   await page.locator('.provider-tabs button').nth(1).click();

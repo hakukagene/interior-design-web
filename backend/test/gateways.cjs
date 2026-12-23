@@ -61,6 +61,7 @@ async function run() {
   assert.equal(await gateway.check(i), undefined);
   currency = 'MNT';
   status = 'PENDING';
+  assert.equal(await gateway.check(i,true),undefined);
   assert.equal(await gateway.check(i), undefined);
   status = 'PAID';
   i.payment_id = await gateway.check(i);
@@ -70,6 +71,10 @@ async function run() {
   i.gateway = 'socialpay';
   assert.equal((await gateway.checkout(i)).url, process.env.GOLOMT_ENDPOINT + '/socialpay/MN/bank-id');
   assert.equal(await gateway.check(i), undefined);
+  status='PENDING';
+  assert.equal(await gateway.check(i,true),undefined);
+  status='EXPIRED';
+  assert.equal(await gateway.check(i,true),gateway.VOIDED);
   status = 'TEST_PAID';
   assert.equal(await gateway.check(i), id);
   console.log('Gateway contract tests passed');

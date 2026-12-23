@@ -1,4 +1,5 @@
 module.exports=function tender({q,one,tx,user,origin,fail,str,num,uuid,access,expire,providers}){
+ const orderTable=process.env.NODE_ENV==="production"?"live_orders":"orders";
  async function configure(db,order,b){
   const price=num(b.priceWeight??50,'Үнэ',0,100),days=num(b.dayWeight??30,'Хугацаа',0,100),warranty=num(b.warrantyWeight??20,'Баталгаа',0,100);
   if(price+days+warranty!==100)fail(400,'Жингийн нийлбэр 100 байх ёстой');
@@ -58,11 +59,11 @@ module.exports=function tender({q,one,tx,user,origin,fail,str,num,uuid,access,ex
   async tenderAlerts(req){
    const u=await user(req);
    const deadlines=await q(`SELECT o.id order_id,o.title,o.deadline
-    FROM orders o WHERE o.type='tender' AND o.status='open' AND o.deadline>now()
+    FROM ${orderTable} o WHERE o.type='tender' AND o.status='open' AND o.deadline>now()
     AND o.deadline<=now()+interval '24 hours'
     AND (o.owner_id=$1 OR EXISTS(SELECT 1 FROM quotes q WHERE q.order_id=o.id AND q.provider_id=$1))
     ORDER BY o.deadline LIMIT 10`,[u.id]);
-   const alerts=await q(`SELECT a.id,a.order_id,a.body,o.title FROM tender_alerts a JOIN orders o ON o.id=a.order_id
+   const alerts=await q(`SELECT a.id,a.order_id,a.body,o.title FROM tender_alerts a JOIN ${orderTable} o ON o.id=a.order_id
     WHERE a.recipient_id=$1 AND NOT a.seen ORDER BY a.created_at DESC LIMIT 20`,[u.id]);
    return [...deadlines.rows.map(d=>({...d,body:'Тендер хаагдахад 24 цагаас бага хугацаа үлдлээ.'})),...alerts.rows];
   },

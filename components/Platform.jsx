@@ -1,4 +1,5 @@
 'use client';
+import {ShopProvider} from './Shop';
 import {Notifications} from './Member';
 import {Office} from './Office';
 import Console from './Console';
@@ -21,20 +22,47 @@ import {Auth,Profile,Require} from './Accounts';
 import {Orders,NewOrder,OrderDetail,Messages} from './Orders';
 import {Dashboard,ListingForm,Later} from './Dashboard';
 import {Heading,ButtonLink,OrderList} from './UI';
-function DataScreen({path,children}){const [data,setData]=useState(null),[error,setError]=useState('');useEffect(()=>{const c=new AbortController();setData(null);setError('');api(path,{signal:c.signal}).then(setData).catch(e=>{if(e.name!=='AbortError')setError(e.message)});return()=>c.abort()},[path]);return error?<p className="error">{error}</p>:data?children(data):<p className="loading">Уншиж байна…</p>}
-export default function Platform(){const pathname=usePathname(),router=useRouter(),parts=pathname.split('/').filter(Boolean);const [user,setUser]=useState(null),[ready,setReady]=useState(false),[items,setItems]=useState([]),[listingsReady,setListingsReady]=useState(false),[listingsError,setListingsError]=useState(false),[opportunities,setOpportunities]=useState([]),[orders,setOrders]=useState([]),[error,setError]=useState('');const searchParams=useSearchParams(),query=Object.fromEntries(searchParams.entries());const [area,id,extra]=parts;
+function DataScreen({path,children}){const [data,setData]=useState(null),[error,setError]=useState('');useEffect(()=>{const c=new AbortController();setData(null);setError('');const timer=setTimeout(()=>api(path,{signal:c.signal}).then(setData).catch(e=>{if(e.name!=='AbortError')setError(e.message)}),0);return()=>{clearTimeout(timer);c.abort()}},[path]);return error?<p className="error">{error}</p>:data?children(data):<p className="loading">Уншиж байна…</p>}
+export default function Platform({classic=false}){const pathname=usePathname(),router=useRouter(),parts=classic?[]:pathname.split('/').filter(Boolean);const [user,setUser]=useState(null),[ready,setReady]=useState(false),[items,setItems]=useState([]),[listingsReady,setListingsReady]=useState(false),[listingsError,setListingsError]=useState(false),[orders,setOrders]=useState([]),[error,setError]=useState('');const searchParams=useSearchParams(),query=Object.fromEntries(searchParams.entries());const [area,id,extra]=parts;
  const [site,siteSet]=useState(null);
  useEffect(()=>{api('/site').then(s=>{if(s.categories?.length===6)categories.splice(0,6,...s.categories);siteSet(s)}).catch(()=>{})},[]);
  useEffect(()=>{const page=area||'home';if(['home','marketplace','providers','tenders','planner','orders','register','login','projects','compare','services','messages'].includes(page))api('/metrics',{method:'POST',body:{page}}).catch(()=>{})},[pathname]);
  const headerRef=useRef(null),shellRef=useRef(null);
  useEffect(()=>{const header=headerRef.current,shell=shellRef.current;if(!header||!shell)return;const measure=()=>shell.style.setProperty('--actual-header-height',header.getBoundingClientRect().height+'px');measure();if(typeof ResizeObserver==='undefined'){window.addEventListener('resize',measure);return()=>window.removeEventListener('resize',measure)}const observer=new ResizeObserver(measure);observer.observe(header);return()=>observer.disconnect()},[]);
- const reload=useCallback(async()=>{setError('');setListingsError(false);try{const a=await api('/listings');
- if(['dashboard','payments','compare','planner'].includes(area)){
-  while(a.length&&a.length%48===0){const page=await api('/listings?offset='+a.length);if(!page.length)break;a.push(...page)}
- }
- setItems(a);setListingsReady(true)}catch(e){setListingsError(true);setListingsReady(true);setError(e.message)}try{setOpportunities(await api('/opportunities'));if(user)setOrders(await api('/orders'));else setOrders([])}catch(e){setError(e.message)}},[user,area]);
+ const reload=useCallback(async(signal)=>{
+   setError('');
+   const options=signal?{signal}:{};
+   const needsListings=['marketplace','services','dashboard','payments','compare','planner'].includes(area)||classic;
+   const needsOrders=user&&(area==='dashboard'||(['orders','rfq'].includes(area)&&!id));
+   const tasks=[];
+   if(needsListings&&(!['dashboard','payments','planner'].includes(area)||user)){
+     setListingsError(false);
+     tasks.push((async()=>{
+       try{
+         const a=await api('/listings',options);
+         if(['dashboard','payments','compare','planner'].includes(area)){
+           while(a.length&&a.length%48===0){
+             const page=await api('/listings?offset='+a.length,options);
+             if(!page.length)break;
+             a.push(...page);
+           }
+         }
+         if(!signal?.aborted)setItems(a);
+       }catch(e){if(!signal?.aborted){setListingsError(true);setError(e.message)}}
+       finally{if(!signal?.aborted)setListingsReady(true)}
+     })());
+   }
+   if(needsOrders)tasks.push(api('/orders',options).then(rows=>{if(!signal?.aborted)setOrders(rows)}).catch(e=>{if(!signal?.aborted)setError(e.message)}));
+   else setOrders([]);
+   await Promise.all(tasks);
+ },[area,id,user,classic]);
  useEffect(()=>{api('/auth/me').then(setUser).catch(e=>{if(e.status!==401)setError(e.message)}).finally(()=>setReady(true))},[]);
- useEffect(()=>{reload()},[pathname,reload]);
+ useEffect(()=>{
+   if(!ready&&area)return;
+   const ctrl=new AbortController();
+   const timer=setTimeout(()=>reload(ctrl.signal),0);
+   return ()=>{clearTimeout(timer);ctrl.abort()};
+ },[ready,area,reload]);
  const nav=[['/','Нүүр'],['/marketplace','Зах зээл'],['/providers','Гүйцэтгэгчид'],['/tenders','Тендер']];
  const requireRole=(allowed,child)=><Require user={user} roles={allowed}>{child}</Require>;
  // Guests can fill in a request; signing in is asked only when they submit it.
@@ -42,12 +70,12 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
  const here=pathname+(searchParams.size?'?'+searchParams:'');
  const next=['login','register'].includes(area)?query.next:area?here:null;
  let screen;
- if(!area)screen=<Home headline={site?.headline} user={user} items={items} loading={!listingsReady} loadError={listingsError}/>;
+ if(!area)screen=<Home classic={classic} headline={site?.headline} user={user} items={items} loading={!listingsReady} loadError={listingsError}/>;
  else if(!ready)screen=<p className="loading">Уншиж байна…</p>;
  else if(area==='inspiration')screen=<Inspiration/>;
  else if(area==='planner')screen=requireRole(['customer'],<Planner items={items}/>);
- else if(area==='compare')screen=<Compare ready={listingsReady} failed={listingsError} key={(query.mode||'providers')+(query.ids||'')} initialMode={query.mode==='listings'?'listings':'providers'} initialIds={(query.ids||'').split(',').filter(Boolean).slice(0,4)} items={items}/>;
- else if(area==='marketplace')screen=<Marketplace key={JSON.stringify({...query,item:undefined})} query={query} items={items} loading={!listingsReady} loadError={listingsError}/>;
+ else if(area==='compare')screen=<Compare account={user?.id} ready={listingsReady} failed={listingsError} key={(user?.id||'guest')+(query.mode||'providers')+(query.ids||'')} initialMode={query.mode==='listings'?'listings':'providers'} initialIds={(query.ids||'').split(',').filter(Boolean).slice(0,4)} items={items}/>;
+ else if(area==='marketplace')screen=<Marketplace query={query} items={items} loading={!listingsReady} loadError={listingsError}/>;
  else if(area==='services'&&id)screen=<DataScreen path={'/listings/'+id}>{item=><ListingDetail key={item.id} items={items} item={item}/>}</DataScreen>;
  else if(area==='providers'&&!id)screen=<DataScreen path="/providers">{providers=><Providers providers={providers} user={user}/>}</DataScreen>;
  else if(area==='providers'&&id)screen=<DataScreen path={'/providers/'+id}>{provider=><Provider key={provider.id} provider={provider} user={user}/>}</DataScreen>;
@@ -68,7 +96,7 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
  else if(area==='payments')screen=requireRole(null,<Payments user={user} items={items}/>);
  else if(area==='admin')screen=requireRole(['admin'],<Console view={id} key={id}/>);
  else if(area==='dashboard')screen=requireRole(['org','free'],user&&<Dashboard user={user} items={items} orders={orders} tab={id} reload={reload}/>);
- else if(['contracts','projects','payments','financing'].includes(area))screen=<Later/>;
+ else if(['contracts','financing'].includes(area))screen=<Later area={area} services={site?.services}/>;
  else screen=<div className="panel"><Heading title="Хуудас олдсонгүй"/><ButtonLink href="/">Нүүр хуудас</ButtonLink></div>;
  const logout=async()=>{try{await api('/auth/logout',{method:'POST'});clearDraft();setUser(null);router.push('/')}catch(e){setError(e.message)}};
  return <div ref={shellRef} className={area?'app-shell':'app-shell landing-shell'}>
@@ -83,10 +111,18 @@ export default function Platform(){const pathname=usePathname(),router=useRouter
      </div>
    </header>
    <main className={(area==='marketplace'||area==='providers'&&!id)?'wrap content-wrap marketplace-wrap':area?'wrap content-wrap':'landing-main'}>
-     {error&&<div className="error service-error" role="alert">{error} <button className="btn secondary small" onClick={reload}>Дахин оролдох</button></div>}
+     {error&&<div className="error service-error" role="alert">{error} <button className="btn secondary small" onClick={()=>reload()}>Дахин оролдох</button></div>}
      {area&&user&&<TenderAlerts key={user.id}/>}
-     {screen}
-     {area&&<footer className="footer"><span>INTERIOR CONNECTION</span><span>Интерьер ба барилгын нэгдсэн платформ</span></footer>}
+     {['services','marketplace'].includes(area)?<ShopProvider key={user?.id||'guest'} user={user}>{screen}</ShopProvider>:screen}
+     {area&&<footer className="footer"><span>INTERIOR CONNECTION</span><details style={{maxWidth:'38rem'}}><summary style={{cursor:'pointer'}}>Ашиглалт, мэдээлэл ба буцаалт</summary>
+ <p>Захиалга илгээхээс өмнө үнэ, нэгж, үлдэгдэл, түрээсийн хугацааг шалгаарай. Нээлттэй тендер болон саналын хүсэлтэд гэрийн хаяг, хувийн мэдээллээ бүү оруулаарай.</p>
+ <p>Сагс энэ хөтөч дээр хадгалагдана. Хамтын төхөөрөмж дээр ажлаа дуусгаад бүртгэлээс гарна уу.</p>
+ <p>Санал сонгосны дараа ажил эхлэхээс өмнө хоёр тал цуцлалтыг зөвшөөрнө. Ажил эхэлсэн бол төслийн хэсэгт маргаан нээнэ.</p>
+ <p>Төлбөр гацвал дахин төлөхөөс өмнө «Төлбөр» хэсэгт төлөв шалгаж, цуцлуулахаар шалгуулна уу. Төлсөн бол «Буцаалт хүсэх» товчийг сонгоно.</p>
+ <p>Нийтэлсэн зар болон нээлттэй ажлын тайлбарыг бусад хэрэглэгч харна. Захиалга, хавсралт болон төлбөрийн түүх системд хадгалагдана.</p>
+ {site?.services?.support&&<p><a href={'mailto:'+site.services.support}>Гомдол гаргах, тусламж авах · {site.services.support}</a> — Захиалгын дугаараа хавсаргана уу. Нууц үг, баталгаажуулах кодоо бүү илгээгээрэй.</p>}
+ {Object.entries({terms:'Ашиглах нөхцөл',privacy:'Нууцлалын журам',refunds:'Буцаалтын нөхцөл'}).map(([k,label])=>site?.services?.[k]&&<p key={k}><a href={site.services[k]} rel="noreferrer" target="_blank">{label} ↗</a></p>)}
+ </details></footer>}
    </main>
  </div>
 }

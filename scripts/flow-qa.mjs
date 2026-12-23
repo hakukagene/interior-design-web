@@ -1,0 +1,127 @@
+// Local smoke test with synthetic accounts. No orders, messages or payments leave the browser.
+import {createRequire} from 'node:module';
+import assert from 'node:assert/strict';
+const chromium=createRequire(import.meta.url)('playwright')[process.env.QA_ENGINE||'chromium'];
+const b=await chromium.launch({headless:true,channel:process.env.QA_BROWSER||undefined});
+try{
+ const p=await b.newPage({viewport:{width:1280,height:800}});
+ p.setDefaultTimeout(45000);
+ const base='http://localhost:3000';
+ const go=path=>p.goto(base+path,{waitUntil:'domcontentloaded'});
+ const listing={id:'sample',owner_id:'company',title:'Цагираг гэрэл',provider:'QA',loc:'UB',cat:2,kind:'Бүтээгдэхүүн',price:100,unit:'/ ш',details:{lat:47.91,lng:106.9,stock:5,colors:'Хар,Цагаан'}};
+ const rows=[listing,{...listing,id:'second',title:'Өрөм',details:{lat:49.47,lng:105.95}}];
+ let owner=null,unavailable=false;
+ const saved={A:[],B:[]};
+ const keys=[];
+ let publicAttempts=0;
+ await p.route('**/api/**',route=>{
+   const req=route.request(),path=new URL(req.url()).pathname.slice(5);
+   const ok=json=>route.fulfill({json});
+   if(path==='auth/me')return owner?ok({id:owner,name:owner,role:'customer'}):route.fulfill({status:401,json:{}});
+   if(path==='orders'&&req.method()==='POST'){
+     keys.push(req.postDataJSON().request_key);
+     if(keys.length===1)return route.fulfill({status:503,json:{message:'QA retry'}});
+     return ok({id:'qa-order'});
+   }
+   if(path==='orders/qa-order')return ok({id:'qa-order',type:'direct',title:'QA',status:'open',owner_id:owner,quotes:[],peers:[]});
+   if(path==='listings'&&publicAttempts++===0)return route.fulfill({status:502,json:{}});
+   if(path==='listings')return ok(rows);
+   if(path==='listings/sample')return ok(listing);
+   if(path.startsWith('listings/'))return route.fulfill({status:404,json:{}});
+   if(path==='favorites'){
+     if(unavailable)return route.fulfill({status:503,json:{message:'Unavailable'}});
+     if(req.method()==='POST')saved[owner].push(req.postDataJSON());
+     return ok(saved[owner]);
+   }
+   if(path==='site')return ok({});
+   if(path==='highlights')return ok({projects:[],reviews:[],organizations:[]});
+   return ok([]);
+ });
+ const longTitle=rows[1].title;
+ rows[1].title='Урт байршил '.repeat(18);
+ await go('/marketplace?view=map');
+ const center=p.getByLabel('Газрын зургийн төв');
+ await center.waitFor();
+ for(const width of [320,360,390,430,768]){
+   await p.setViewportSize({width,height:800});
+   assert.ok(await center.evaluate(el=>el.getBoundingClientRect().right<=innerWidth&&document.documentElement.scrollWidth<=innerWidth));
+ }
+ await center.focus();
+ await p.keyboard.press('Tab');
+ assert.ok(await center.evaluate(el=>el!==document.activeElement));
+ rows[1].title=longTitle;
+ await p.setViewportSize({width:1280,height:800});
+ await p.getByText(/Энэ бүсээс хайх/).click();
+ await p.waitForURL(/region=/);
+ await p.reload({waitUntil:'domcontentloaded'});
+ await p.waitForSelector('.dm1-grid article');
+ assert.equal(await p.locator('.dm1-grid article').count(),1);
+ listing.details.stock=0.5;listing.unit='/ м';listing.price=8500;
+ await go('/marketplace?item=sample');
+ await p.getByText('Шууд захиалах',{exact:true}).click();
+ await p.locator('input[name="quantity"]').waitFor();
+ assert.equal(await p.locator('input[name="quantity"]').inputValue(),'0.5');
+ assert.equal(await p.locator('input[name="budget"]').inputValue(),'4250');
+ listing.details.stock=5;listing.unit='/ ш';listing.price=100;
+ await go('/marketplace?item=gone');
+ await p.getByText(/Зар олдсонгүй/).waitFor();
+ await go('/marketplace?item=sample');
+ await p.getByText('♡ Хадгалах',{exact:true}).click();
+ await p.getByText('Сагсанд нэмэх',{exact:true}).click();
+ owner='A';
+ await go('/marketplace?basket=1');
+ await p.getByRole('button',{name:'Нэгтгэх',exact:true}).click();
+ await p.locator('.shop-row').waitFor();
+ assert.equal(saved.A.length,1);
+ await p.locator('.shop-row input').fill('2');
+ await p.locator('.shop-row a').click();
+ await p.locator('[name="quantity"]').fill('1');
+ await p.locator('textarea[name="description"]').fill('QA partial');
+ await p.getByRole('button',{name:'Хүсэлт илгээх',exact:true}).click();
+ await p.getByText('QA retry').first().waitFor();
+ assert.equal(keys.length,1);
+ await p.reload({waitUntil:'domcontentloaded'});
+ await p.locator('[name="quantity"]').fill('1');
+ await p.locator('textarea[name="description"]').fill('QA partial');
+ await p.getByRole('button',{name:'Хүсэлт илгээх',exact:true}).click();
+ await p.waitForURL('**/orders/qa-order');
+ assert.ok(keys[0]&&keys[0]===keys[1]);
+ assert.ok(publicAttempts>1);
+ await go('/marketplace?basket=1');
+ assert.equal(await p.locator('.shop-row input').inputValue(),'1');
+ unavailable=true;
+ await go('/marketplace?saved=1');
+ await p.getByText('Хадгалсан заруудыг уншиж чадсангүй',{exact:true}).waitFor();
+ unavailable=false;
+ await p.getByText('Дахин оролдох',{exact:true}).first().click();
+ await p.locator('.dm1-grid article').waitFor();
+ await go('/compare?mode=listings&ids=sample,second');
+ await p.getByText('Харьцуулалт хадгалах',{exact:true}).click();
+ await p.locator('.cmp-saved summary').waitFor();
+ owner='B';
+ await p.reload({waitUntil:'domcontentloaded'});
+ await p.locator('.cmp-matrix').waitFor();
+ assert.equal(await p.locator('.cmp-saved').count(),0);
+ await go('/marketplace?basket=1');
+ await p.locator('.shop-box').waitFor();
+ assert.equal(await p.locator('.shop-row').count(),0);
+ assert.equal((await go('/projects/invalid-page')).status(),404);
+ owner=null;
+ let attempts=0;
+ await p.route('**/interior-3d/tour**',r=>{
+   if(!attempts++)return r.abort();
+   return r.fulfill({contentType:'text/html',body:"<script>parent.postMessage({type:'room-ready'},location.origin)</script>"});
+ });
+ await go('/');
+ await p.locator('#home nav button').nth(5).click();
+ await p.locator('#home img[src*="view-projects"]').waitFor();
+ await p.getByText('3D ачаалах ↻').waitFor();
+ await p.getByText('3D ачаалах ↻').click();
+ await p.locator('#home iframe[data-ready=true]').waitFor();
+ await p.addInitScript(()=>Object.defineProperty(navigator,'connection',{value:{saveData:true}}));
+ const before=attempts;
+ await p.reload({waitUntil:'domcontentloaded'});
+ await p.getByText('3D ачаалах ↻').waitFor();
+ assert.equal(attempts,before);
+ console.log('Region, account, guest merge, 503 recovery, missing links, fallback, retry and data saver passed');
+}finally{await b.close()}

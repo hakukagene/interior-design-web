@@ -103,9 +103,16 @@ export function Picture({ onSave }) {
     </label>
   );
 }
-function Code({ purpose, onDone }) {
+function Code({ purpose, onDone, channels }) {
   const [sent, set] = useState(null),
     [done, finish] = useState(false);
+  const [seconds,tick]=useState(0);
+  useEffect(()=>{
+    if(!sent)return;
+    const until=Date.now()+60000;
+    const timer=setInterval(()=>{const n=Math.max(0,Math.ceil((until-Date.now())/1000));tick(n);if(!n)clearInterval(timer)},1000);
+    return ()=>clearInterval(timer);
+  },[sent]);
   if (done) return <p role="status">Нууц үг шинэчлэгдлээ. Дахин нэвтэрнэ үү.</p>;
   return (
     <AsyncForm
@@ -114,7 +121,7 @@ function Code({ purpose, onDone }) {
       onSave={async (v) => {
         if (!sent) {
           await post('/auth/code', { ...v, purpose });
-          set(v);
+          tick(60);set(v);
           return;
         }
         const r = await post('/auth/redeem', { ...sent, ...v, purpose });
@@ -125,22 +132,23 @@ function Code({ purpose, onDone }) {
       {sent ? (
         <>
           <p>10 минутын дотор кодоо оруулна уу.</p>
-          <Field label="6 оронтой код" name="code" max={6} />
+          <label>6 оронтой код<input name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required/></label>
           {purpose === 'reset' && <Field label="Шинэ нууц үг" name="password" type="password" />}
-          <button className="link" type="button" onClick={() => set(null)}>
-            Дахин авах
+          <button className="link" type="button" disabled={seconds>0} onClick={() => set(null)}>
+            Дахин авах {seconds>0?'('+seconds+' сек)':''}
           </button>
         </>
       ) : purpose === 'verify' ? (
         <p>Имэйл хаяг руу код илгээнэ.</p>
       ) : (
-        <Field label={purpose === 'phone' ? 'Утас (+976…)' : 'Имэйл эсвэл утас (+976…)'} name="address" />
+        <Field label={purpose==='phone'||!channels?.email?'Утас (+976…)':channels.sms?'Имэйл эсвэл утас (+976…)':'Имэйл'} name="address" />
       )}
     </AsyncForm>
   );
 }
 export function AccessOptions({ onDone }) {
-  const [opt] = useData('/auth/options');
+  const [opt,reload,error] = useData('/auth/options');
+  if(error)return <p role="alert">Нэвтрэх бусад сонголтыг ачаалж чадсангүй. <button type="button" className="link" onClick={()=>reload()}>Дахин оролдох</button></p>;
   if (!opt) return null;
   return (
     <div className="hub">
@@ -155,7 +163,8 @@ export function AccessOptions({ onDone }) {
       </details>
       <details>
         <summary>Нууц үг мартсан уу?</summary>
-        {opt.email || opt.sms ? <Code purpose="reset" /> : 'Код илгээх үйлчилгээ идэвхгүй байна.'}
+        {opt.email || opt.sms ? <Code purpose="reset" channels={opt} /> : 'Код илгээх үйлчилгээ идэвхгүй байна.'}
+        {opt.support&&<p><a href={'mailto:'+opt.support}>Тусламж авах · {opt.support}</a></p>}
       </details>
     </div>
   );
@@ -171,7 +180,7 @@ export function Favorite({ item, kind }) {
   );
 }
 async function push(key) {
-  if (!('serviceWorker' in navigator) || !key || (await Notification.requestPermission()) !== 'granted')
+  if (!('PushManager' in window)||!('Notification' in window)||!('serviceWorker' in navigator) || !key || (await Notification.requestPermission()) !== 'granted')
     throw Error('Push зөвшөөрөл эсвэл тохиргоо дутуу');
   await navigator.serviceWorker.register('/notifications-sw.js');
   const registration = await navigator.serviceWorker.ready;

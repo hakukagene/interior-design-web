@@ -1,4 +1,4 @@
-const { createHash } = require('node:crypto');
+const {contractData}=require('./projectState');
 const gateway = require('./gateways');
 const { plans } = require('./business');
 module.exports = ({ user, origin, one, q, tx, fail, num, str, uuid }) => {
@@ -12,22 +12,7 @@ module.exports = ({ user, origin, one, q, tx, fail, num, str, uuid }) => {
       db,
     );
     need(o && o.data.status !== 'planning', 'Эхлээд нөхцөлөө хоёр талаас батална уу');
-    const document = {
-      id: o.id,
-      title: o.title,
-      customer: o.owner_id,
-      provider: o.selected_id,
-      amount: o.agreed_price,
-      terms: o.data.terms,
-      stages: o.data.milestones.map(({ id, title, start, due, weight }) => ({
-        id,
-        title,
-        start,
-        due,
-        weight,
-      })),
-    };
-    const digest = createHash('sha256').update(JSON.stringify(document)).digest('hex');
+    const {document,digest}=contractData(o);
     return { o, document, digest };
   }
   function party(o, u) {
@@ -52,6 +37,7 @@ module.exports = ({ user, origin, one, q, tx, fail, num, str, uuid }) => {
     return tx(async (db) => {
       const { o, digest } = await project(req.params.id, db);
       party(o, u);
+      need(!o.cancellation_by,'Эхлээд цуцлах хүсэлтийг шийдвэрлэнэ үү.');
       need(
         req.body.digest === digest && req.body.consent === true && req.body.signer === u.name,
         'Нэр болон гэрээний хувилбараа шалгана уу',
@@ -84,9 +70,28 @@ module.exports = ({ user, origin, one, q, tx, fail, num, str, uuid }) => {
     origin(req);
     const u = await user(req, ['org', 'free']),
       b = req.body;
-    return tx(async (db) => {
+    return tx(async db=>{
+      const key=b.request_key==null?null:uuid(b.request_key);
+      const payload=JSON.stringify(b.order?{order:b.order,stage:b.stage,amount:Number(b.amount)}:{plan:b.plan,item:b.item||null});
+      await db.query("SELECT pg_advisory_xact_lock(hashtextextended($1,0))",['invoice:'+u.id]);
+      const previous=await one(`SELECT t.invoice_id AS id,t.payload=$3::jsonb AS same
+        FROM invoice_intents t JOIN invoices i ON i.id=t.invoice_id
+        WHERE t.actor=$1 AND (t.request_key=$2 OR ($2 IS NULL AND t.payload=$3::jsonb
+          AND t.created_at>now()-interval '60 seconds' AND i.status IN ('issued','pending')))
+        ORDER BY t.created_at DESC LIMIT 1`,[u.id,key,payload],db);
+      if(previous){
+        need(previous.same,'Илгээлтийн мэдээлэл өөрчлөгдсөн байна.');
+        return {id:previous.id};
+      }
+      const created=await issue(db,u,b);
+      await db.query('INSERT INTO invoice_intents(actor,request_key,payload,invoice_id) VALUES($1,COALESCE($2,gen_random_uuid()),$3,$4)',[u.id,key,payload,created.id]);
+      return created;
+    });
+  }
+  async function issue(db,u,b){
       if (b.order) {
         const { o } = await project(b.order, db);
+        need(!o.cancellation_by,'Эхлээд цуцлах хүсэлтийг шийдвэрлэнэ үү.');
         if (o.selected_id !== u.id) fail(403, 'Эрхгүй');
         const stage = o.data.milestones.find((m) => m.id === b.stage);
         need(stage || b.stage === 'advance', 'Үе шатаа сонгоно уу');
@@ -131,7 +136,6 @@ module.exports = ({ user, origin, one, q, tx, fail, num, str, uuid }) => {
         [u.id, b.plan, b.plan, item, amount],
         db,
       );
-    });
   }
   async function update(req, callback = false) {
     if (!callback) origin(req);
@@ -141,10 +145,11 @@ module.exports = ({ user, origin, one, q, tx, fail, num, str, uuid }) => {
       const i = await one('SELECT * FROM invoices WHERE id=$1 FOR UPDATE', [uuid(req.params.id)], db);
       if (
         !i ||
-        (!callback && u.id !== i.payer && u.id !== i.seller && !(u.role === 'admin' && b.action === 'refund'))
+        (!callback && u.id !== i.payer && u.id !== i.seller && !(u.role === 'admin' && ['refund','resolve','manualRefund','recheck'].includes(b.action)))
       )
         fail(403, 'Эрхгүй');
-      if (callback && (i.status !== 'pending' || i.gateway !== 'qpay')) return { ok: true };
+      if(callback&&i.gateway!=='qpay')return {ok:true};
+
       const payer = u?.id === i.payer;
       const run = async (fn) => {
         try {
@@ -152,6 +157,28 @@ module.exports = ({ user, origin, one, q, tx, fail, num, str, uuid }) => {
         } catch {
           fail(502, 'Үйлчилгээний хариуг баталгаажуулж чадсангүй. Гүйлгээний төлөв шалгана уу.');
         }
+      };
+      if(i.status==='cancelled'&&i.reconciled_at&&['check','recheck'].includes(b.action)){
+        const late=await run(()=>gateway.check(i));
+        if(!late)return {waiting:true};
+        if(!i.payment_id){
+          await db.query("UPDATE invoices SET payment_id=$2,status='refund_requested',paid_at=now(),void_reference=reconciliation_ref WHERE id=$1",[i.id,late]);
+          await db.query("INSERT INTO admin_log(actor,action,subject) VALUES($1,'late_payment',$2)",[u?.id||null,i.id]);
+          await notify(db,i.payer,'Хаасан нэхэмжлэхэд төлбөр орсон тул буцаалт шалгаж байна.');
+          if(i.seller&&i.seller!==i.payer)await notify(db,i.seller,'Хаасан нэхэмжлэхэд төлбөр орсон тул буцаалт шалгаж байна.');
+        }
+        return {ok:true};
+      }
+      if(callback&&i.status!=='pending')return {ok:true};
+      if(['refund_requested','refunded'].includes(i.status)&&i.void_reference&&['check','recheck'].includes(b.action))return {ok:true};
+      const reconcile=async()=>{
+        need(u.role==='admin' && b.verified===true && typeof b.reference==='string' && b.reference.trim().length>=4 && b.reference.length<=100,'Банкны баталгааны дугаар шаардлагатай');
+        const reserved=await db.query(
+          'INSERT INTO bank_references(gateway,reference,invoice_id,operation,actor) VALUES($1,upper($2),$3,$4,$5) ON CONFLICT DO NOTHING RETURNING invoice_id',
+          [i.gateway,b.reference.trim(),i.id,b.action,u.id]);
+        need(reserved.rowCount,'Энэ банкны лавлагаа өмнө бүртгэгдсэн. Хаалт эсвэл буцаалтын дугаарыг шалгана уу.');
+        await db.query('UPDATE invoices SET reconciliation_ref=$2,reconciled_at=now(),reconciled_by=$3 WHERE id=$1',[i.id,b.reference.trim(),u.id]);
+        await db.query('INSERT INTO admin_log(actor,action,subject) VALUES($1,$2,$3)',[u.id,b.action,i.id]);
       };
       switch (b.action) {
         case 'cancel':
@@ -173,11 +200,28 @@ module.exports = ({ user, origin, one, q, tx, fail, num, str, uuid }) => {
           );
           break;
         }
+        case 'review':
+          need(i.status==='pending');
+          await db.query('UPDATE invoices SET review_requested_at=coalesce(review_requested_at,now()) WHERE id=$1',[i.id]);
+          break;
+        case 'resolve':
+          need(u.role==='admin' && i.status==='pending' && i.review_requested_at);
+          // A payment received during review takes precedence over cancellation.
         case 'check': {
           if (i.status === 'paid') break;
           need(i.status === 'pending');
-          const payment = await run(() => gateway.check(i));
-          if (!payment) return { waiting: true };
+          const payment = await run(() => gateway.check(i,b.action==='resolve'));
+          if (!payment) {
+            need(b.action!=='resolve','Банк нэхэмжлэхийг хүчингүй эсвэл хугацаа дууссан гэж батлаагүй байна.');
+            return {waiting:true};
+          }
+          if(payment===gateway.VOIDED){
+            need(b.action==='resolve');
+            await reconcile();
+            await db.query("UPDATE invoices SET status='cancelled',checkout=NULL WHERE id=$1",[i.id]);
+            for(const id of new Set([i.payer,i.seller].filter(Boolean)))await notify(db,id,'Төлөгдөөгүй нэхэмжлэх хаагдлаа. Шинээр үүсгэх боломжтой.');
+            break;
+          }
           await db.query("UPDATE invoices SET status='paid',payment_id=$2,paid_at=now() WHERE id=$1", [
             i.id,
             payment,
@@ -221,16 +265,20 @@ module.exports = ({ user, origin, one, q, tx, fail, num, str, uuid }) => {
           need(payer && i.status === 'paid');
           await db.query("UPDATE invoices SET status='refund_requested' WHERE id=$1", [i.id]);
           break;
+        case 'manualRefund':
         case 'refund': {
-          need(
-            u.role === 'admin' && i.status === 'refund_requested' && i.gateway === 'qpay' && !i.receipt,
-            'И-баримттай эсвэл SocialPay гүйлгээг банкны системд тулгана уу',
-          );
-          await run(() => gateway.refund(i));
+          need(u.role==='admin' && i.status==='refund_requested');
+          if(i.gateway==='qpay'&&!i.receipt){
+            need(b.action==='refund');
+            await run(()=>gateway.refund(i));
+          }else{
+            need(b.action==='manualRefund' && (i.gateway==='socialpay'||i.receipt));
+            await reconcile();
+          }
           await db.query("UPDATE invoices SET status='refunded',refunded_at=now() WHERE id=$1", [i.id]);
           await db.query('DELETE FROM promotions WHERE invoice_id=$1', [i.id]);
           await db.query('DELETE FROM commissions WHERE invoice_id=$1', [i.id]);
-          if (i.order_id) {
+          if (i.order_id && !i.reconciled_at) {
             const { o } = await project(i.order_id, db);
             const m = o.data.payments.find((m) => m.id === i.id);
             need(m);
@@ -241,7 +289,8 @@ module.exports = ({ user, origin, one, q, tx, fail, num, str, uuid }) => {
               o.data,
             ]);
           }
-          await db.query("INSERT INTO admin_log(actor,action,subject) VALUES($1,'refund',$2)", [u.id, i.id]);
+          if(i.seller&&i.seller!==i.payer)await notify(db,i.seller,'Буцаан олголт баталгаажлаа');
+          if(b.action==='refund')await db.query("INSERT INTO admin_log(actor,action,subject) VALUES($1,'refund',$2)", [u.id, i.id]);
           await notify(db, i.payer, 'Буцаан олголт баталгаажлаа');
           break;
         }

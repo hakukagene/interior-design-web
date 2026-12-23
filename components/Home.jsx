@@ -1,6 +1,7 @@
 'use client';
 
 import LandingGuide from './LandingGuide';
+import RoomHero from './RoomHero';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {useEffect,useRef,useState} from 'react';
@@ -90,13 +91,13 @@ export function Inspiration(){
  const ideas=[{asset:'furniture',art:2,title:'Тавилга ба орон зай',href:'/marketplace?cat=2'},{asset:'materials',art:3,title:'Өнгө ба материал',href:'/marketplace?cat=3'},{asset:'design',art:0,title:'Зохион байгуулалт',href:'/marketplace?cat=0'}];
  return <div className="inspiration-page"><p className="market-kicker">INTERIOR CONNECTION</p><h1>Интерьерийн санаа</h1><p>Орон зайн шийдлүүдийг судалж, тохирох үйлчилгээтэй танилцаарай.</p><div className="inspiration-grid">{ideas.map(idea=><article className="card" key={idea.asset}><div className="inspiration-art"><ShowcaseImage id={idea.asset} index={idea.art}/></div><div className="card-body"><h2>{idea.title}</h2><Link className="btn" href={idea.href}>Холбогдох үйлчилгээ ↗</Link></div></article>)}</div><p className="muted">Зургууд нь жишиг дүрслэл бөгөөд гүйцэтгэгчийн баталгаажсан бүтээл биш.</p></div>;
 }
-export default function Home({headline,user,items=[],loading=false,loadError=false}){
+export default function Home({headline,user,items=[],loading=false,loadError=false,classic=false}){
  const router=useRouter(),root=useRef(null),active=useChapterMotion(root);
  const [guideActive,setGuideActive]=useState(false);
  const navItems=[{id:'home',title:'Нүүр'},...sections];
- return <><div className={'scroll-story cinematic-showcase'+(guideActive?' guide-active':'')} ref={root}>
+ return <><div className={'scroll-story cinematic-showcase'+(guideActive?' guide-active':'')+(!classic&&active==='home'?' room-active':'')} ref={root}>
  <div className="story-progress" aria-hidden="true"><span/></div>
- <section id="home" data-motion-scene className="landing-hero story-hero immersive-hero" aria-labelledby="landing-heading">
+ {classic?<section id="home" data-motion-scene className="landing-hero story-hero immersive-hero" aria-labelledby="landing-heading">
    <div className="immersive-stage"><div className="landing-image" style={{backgroundImage:`url(/journey/hero.webp), ${heroBackground}`}} aria-hidden="true"/>
    <div className="landing-content">
      <div className="landing-copy">
@@ -132,7 +133,8 @@ export default function Home({headline,user,items=[],loading=false,loadError=fal
       <path className="curve-core" d="M0 2Q720 190 1440 2" strokeWidth="1.8" vectorEffect="non-scaling-stroke"/>
     </g>
    </svg>
- </section>
+ </section>:<RoomHero headline={headline} sections={navItems}/>}
+ {classic&&<>
  {sections.map((section,index)=><Chapter key={section.id} section={section} index={index} items={items} loading={loading} loadError={loadError}/>)}
  <StoryRail navItems={navItems} active={active}/>
  <nav className="story-compact-nav" aria-label="Нүүр хуудасны хэсгүүд">
@@ -141,5 +143,6 @@ export default function Home({headline,user,items=[],loading=false,loadError=fal
      {navItems.map(item=><option key={item.id} value={item.id}>{item.title}</option>)}
    </select>
  </nav>
+ </>}
  </div><LandingGuide user={user} onVisible={setGuideActive}/></>;
 }

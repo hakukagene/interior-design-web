@@ -29,7 +29,7 @@ const Offers = ({ offers }) => (
   <ul className="dp-offers">
     {offers.map((i) => (
       <li key={i.id}>
-        <Link href={'/services/' + i.id}>{i.title}</Link>
+        <Link href={'/services/' + i.id}>{i.title}{i.sample?' · Жишээ зар':''}</Link>
         <span>
           <b>{money(i.price)}</b> {i.unit}
         </span>
@@ -174,7 +174,7 @@ function Studios({ filter, set, rows, locations, empty, offersOf, canRequest }) 
               {p.premium ? 'Premium байгууллага' : roleNames[p.role]} · {p.locations.join(', ')}
             </p>
             <h2>
-              <Link href={'/providers/' + p.id}>{p.name}</Link>
+              <Link href={'/providers/' + p.id}>{p.name}{p.demo?' · Жишээ':''}</Link>
             </h2>
             {p.sponsor && <p className="tag">{p.promoted_title || 'Онцлох портфолио'} · Сурталчилгаа</p>}
             {facts(p) && <p>{facts(p)}</p>}
@@ -182,7 +182,7 @@ function Studios({ filter, set, rows, locations, empty, offersOf, canRequest }) 
             <Offers offers={offersOf(p).slice(0, 3)} />
             <div className="dz-actions">
               <ButtonLink href={'/providers/' + p.id}>Профайл үзэх</ButtonLink>
-              {canRequest && (
+              {canRequest && !p.demo && (
                 <ButtonLink href={'/orders/new?provider=' + p.id} secondary>
                   Ажлын хүсэлт илгээх
                 </ButtonLink>
@@ -202,7 +202,7 @@ function Studios({ filter, set, rows, locations, empty, offersOf, canRequest }) 
                     {initials(p)}
                   </span>
                   <span>
-                    <b>{p.name}</b>
+                    <b>{p.name}{p.demo?' · Жишээ':''}</b>
                     <small>{roleNames[p.role]}</small>
                   </span>
                 </Link>

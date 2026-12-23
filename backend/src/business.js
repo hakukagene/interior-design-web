@@ -89,9 +89,17 @@ module.exports = ({ q, one, user, origin, fail, str, num, uuid, tx }) => {
       "SELECT u.id,u.name,u.role,coalesce(o.verified,u.freelancer_verified) verified FROM users u LEFT JOIN organizations o ON o.owner_id=u.id WHERE role IN ('org','free') AND NOT disabled",
     products: 'SELECT id,title,price,hidden FROM listings WHERE active ORDER BY created_at DESC',
     categories: 'SELECT * FROM categories ORDER BY id',
-    projects: `SELECT o.id,o.title,w.data->>'status' status,jsonb_array_length(coalesce(w.data->'disputes','[]')) disputes FROM project_workspaces w JOIN orders o ON o.id=w.order_id`,
+    projects: `SELECT o.id,o.title,o.status AS order_state,coalesce(w.data->>'status','planning') status,
+       jsonb_array_length(coalesce(w.data->'disputes','[]')) disputes,
+       (o.status='selected' AND o.cancellation_by IS NOT NULL AND NOT requester.disabled AND other.disabled) AS assist,
+       o.reserved_qty, o.cancellation_by,
+       (SELECT reason FROM cancellation_events e WHERE e.order_id=o.id AND reason IS NOT NULL ORDER BY e.id DESC LIMIT 1) AS resolution
+       FROM orders o LEFT JOIN project_workspaces w ON o.id=w.order_id
+       LEFT JOIN users requester ON requester.id=o.cancellation_by
+       LEFT JOIN users other ON other.id=CASE WHEN o.cancellation_by=o.owner_id THEN o.selected_id ELSE o.owner_id END
+       WHERE o.selected_id IS NOT NULL ORDER BY assist DESC NULLS LAST,o.created_at DESC,o.id`,
     tenders: "SELECT id,title,status,deadline FROM orders WHERE type='tender' ORDER BY created_at DESC",
-    payments: 'SELECT id,label,amount,gateway,status,created_at FROM invoices ORDER BY created_at DESC',
+    payments: "SELECT id,label,amount,gateway,status,created_at,review_requested_at,external_id,payment_id,reconciliation_ref,void_reference,reconciled_at,(receipt IS NOT NULL) AS has_receipt FROM invoices ORDER BY (status='refund_requested' OR status='pending' AND review_requested_at IS NOT NULL) DESC,created_at DESC",
     reviews: `SELECT order_id id,data->'review'->>'comment' AS comment,data->'review'->>'rating' rating,coalesce((data->>'hidden')::boolean,false) hidden FROM project_workspaces WHERE jsonb_typeof(data->'review')='object'`,
     reports:
       'SELECT c.id,c.reason,c.response,c.order_id,m.body FROM complaints c LEFT JOIN messages m ON m.id=c.message_id ORDER BY c.created_at DESC',
@@ -105,6 +113,11 @@ module.exports = ({ q, one, user, origin, fail, str, num, uuid, tx }) => {
   async function admin(req) {
     await user(req, ['admin']);
     const view = req.params.view;
+    if(view==='integrations'){
+      const queue=await one("SELECT count(*) FILTER(WHERE status='pending' AND created_at<now()-interval '24 hours') stale,count(*) FILTER(WHERE status='refund_requested') refunds,count(*) FILTER(WHERE status='pending' AND review_requested_at IS NOT NULL) reviews FROM invoices");
+      const ops=await one("SELECT (SELECT count(*) FROM delivery_queue WHERE attempts>=4) failed,(SELECT count(*) FROM invoices WHERE status='cancelled' AND reconciled_at IS NOT NULL AND gateway='socialpay') closed");
+      return [...require('./serviceStatus')(),...(await require('./readiness')(one)).rows,{name:'Хүргэгдээгүй мэдэгдэл',status:ops.failed},{name:'Хаасан SocialPay нэхэмжлэх',status:ops.closed},{name:'24 цаг давсан нэхэмжлэх',status:queue.stale},{name:'Шалгуулах хүсэлт',status:queue.reviews},{name:'Хүлээгдэж буй буцаалт',status:queue.refunds}];
+    }
     if (!Object.hasOwn(views, view)) fail(404, 'Модуль олдсонгүй');
     return (await q(views[view] + ' LIMIT 50 OFFSET $1', [num(req.query.offset || 0, 'Эхлэл')])).rows;
   }
@@ -210,6 +223,7 @@ module.exports = ({ q, one, user, origin, fail, str, num, uuid, tx }) => {
     'GET console/:view': admin,
     'POST console/:view': manage,
     'GET site': async () => ({
+      services:require('./publicServices')(),
       headline: (await one("SELECT value FROM settings WHERE key='headline'"))?.value,
       categories: (await q('SELECT name FROM categories ORDER BY id')).rows.map((x) => x.name),
     }),
@@ -244,7 +258,7 @@ module.exports = ({ q, one, user, origin, fail, str, num, uuid, tx }) => {
       const u = await user(req, ['customer']),
         org = uuid(req.body.org);
       const r = await q(
-        "INSERT INTO leads(org,customer,note) SELECT $1,$2,$3 WHERE EXISTS(SELECT 1 FROM promotions WHERE uid=$1 AND kind='lead' AND expires>now())",
+        "INSERT INTO leads(org,customer,note) SELECT $1,$2,$3 WHERE EXISTS(SELECT 1 FROM promotions WHERE uid=$1 AND kind='lead' AND expires>now()) AND EXISTS(SELECT 1 FROM users WHERE id=$1 AND NOT is_demo AND NOT disabled)",
         [org, u.id, str(req.body.note, 'Хүсэлт', 1000)],
       );
       if (!r.rowCount) fail(409, 'Үйлчилгээ идэвхгүй');

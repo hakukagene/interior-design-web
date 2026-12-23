@@ -1,0 +1,5 @@
+# Install in the service account's crontab on a Linux backup host.
+# Configure paths first. Environment file must be readable only by that account.
+SHELL=/bin/bash
+15 2 * * * cd /srv/interior && set -a && source /etc/interior/backup.env && set +a && test -n "$BACKUP_DIR" && bash scripts/restore-drill.sh
+*/5 * * * * cd /srv/interior && set -a && source /etc/interior/backup.env && set +a && npm run --silent ops:check

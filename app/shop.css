@@ -25,3 +25,5 @@
 .shop-map img{position:absolute;width:50%;height:80%}
 .shop-map button{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:24px;height:24px;background:#1166be;border:3px solid white;cursor:pointer;box-shadow:0 2px 6px #081d4244}
 .shop-map a{position:absolute;right:0;bottom:0;background:white;color:#153f69;font-size:12px}
+
+.shop-box select{min-width:0;max-width:100%;box-sizing:border-box;text-overflow:ellipsis}

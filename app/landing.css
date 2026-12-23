@@ -30,5 +30,6 @@
 .ic-guide footer small{color:#afd8ff}
 .ic-guide footer a:first-child{background:#bfe5ff;color:#0d3258}
 .cinematic-showcase.guide-active :is(.story-rail,.story-compact-nav,.story-progress){display:none}
+.cinematic-showcase.room-active :is(.story-rail,.story-compact-nav,.story-progress){display:none}
 .cinematic-showcase .showcase-actions{flex-wrap:wrap}
 @media(max-width:900px){.ic-grid,.ic-feature,.ic-faq{grid-template-columns:minmax(0,1fr)}.ic-faq h2{margin-bottom:0}}

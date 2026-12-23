@@ -7,19 +7,39 @@ on:
 jobs:
   qa:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: ci_only
+          POSTGRES_DB: landing_test
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U postgres" --health-interval 3s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:ci_only@localhost:5432/landing_test
+      WEB_ORIGIN: http://localhost:3000
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - run: npm ci
+      - run: npm run release:verify
       - run: npm run build
       - run: npm install --no-save --package-lock=false playwright
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium firefox webkit
       - run: |
-          npm run start > /tmp/interior.log 2>&1 &
+          npm run db:seed >/dev/null
+          node backend/src/main.js > /tmp/interior-api.log 2>&1 &
+          curl --retry 20 --retry-connrefused --retry-delay 1 -fsS http://localhost:4000/api/health
+          npm run start:ready > /tmp/interior.log 2>&1 &
           for i in $(seq 1 60); do curl -fsS http://localhost:3000 >/dev/null && break; sleep 2; done
           node scripts/brand-qa.mjs
+          node scripts/flow-qa.mjs
+          node scripts/catalog-qa.mjs
+          QA_ENGINE=firefox node scripts/flow-qa.mjs
+          QA_ENGINE=webkit node scripts/flow-qa.mjs
+          PGHOST=localhost PGUSER=postgres PGPASSWORD=ci_only bash scripts/restore-drill.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -159,6 +179,12 @@ jobs:
           const id=project.milestones[0].id;
           await update(buyer,'assign',{id,assignee:'Name'},403);
           await update(seller,'assign',{id,assignee:'Name'});
+          await update(seller,'begin',{id},409);
+          const contractPath='contracts/'+tender.id;
+          const {digest}=await get(contractPath,buyer);
+          for(const [account,signer] of [[buyer,'customer'],[seller,'free']]){
+            assert.ok((await send(contractPath,{digest,signer,consent:true},account)).ok);
+          }
           await update(seller,'begin',{id});
           const photo=Buffer.from('89504e470d0a1a0a','hex').toString('base64');
           await update(seller,'daily',{id,note:'Daily',day:'2024-01-03',photo});

@@ -1,0 +1,114 @@
+// Isolated platform_test database only. Race two different orders against one listing.
+module.exports=async function inventoryChecks({call,a,b,root,origin,admin}){
+ const assert=require('node:assert/strict');
+ const base={kind:'Бүтээгдэхүүн',title:'Цагираг гэрэл',unit:'/ уртааш м',price:100,cat:1,loc:'UB',description:'Test',stock:5,lat:47.91,lng:106.8};
+ const add=values=>call('listings',b.cookie,{...base,...values},201);
+ const item=await add({});
+ const request=(listing,quantity,day,status=201)=>call('orders',a.cookie,{
+   type:'direct',listing_id:listing.id,title:'QA',loc:'UB',budget:250,description:'Хүргэж өгнө үү',quantity,rental_day:day,options:'Хар'
+ },status);
+ async function choose(row){
+   const path='orders/'+row.id;
+   const quote=await call(path+'/quotes',b.cookie,{price:row.budget,days:2,description:'ok'},201);
+   return async()=>{const response=await fetch(root+path+'/accept',{method:'POST',headers:{origin,cookie:a.cookie,'Content-Type':'application/json'},body:JSON.stringify({quote_id:quote.id,version:quote.version})});
+     return response.status};
+ }
+ const first=await request(item,2.5),second=await request(item,4);
+ assert.equal((await call('orders/'+first.id,b.cookie)).order_details.options,'Хар');
+ const pair=await Promise.all([first,second].map(choose));
+ const results=await Promise.all(pair.map(run=>run()));
+ assert.deepEqual([...results].sort(),[201,409]);
+ assert.equal((await call('listings/'+item.id)).details.stock,results[0]===201?2.5:1);
+ await request(item,5,null,400);
+ const selected=[first,second][results.indexOf(201)];
+ const cancel='orders/'+selected.id+'/cancel';
+ await call(cancel,a.cookie,{action:'ask'},201);
+ const workspace='projects/'+selected.id;
+ const version=(await call(workspace,b.cookie)).project.version;
+ await call(workspace,b.cookie,{version,action:'begin',id:crypto.randomUUID()},409,'PATCH');
+ await call(cancel,a.cookie,{action:'confirm'},409);
+ await call(cancel,b.cookie,{action:'confirm'},201);
+ await call(cancel,b.cookie,{action:'confirm'},409);
+ assert.equal((await call('listings/'+item.id)).details.stock,5);
+ const body={type:'direct',listing_id:item.id,title:'Retry',loc:'UB',budget:100,description:'Test',quantity:1,request_key:crypto.randomUUID()};
+ const send=()=>call('orders',a.cookie,body,201);
+ const retries=await Promise.all([send(),send()]);
+ assert.equal(retries[0].id,retries[1].id);
+ await call('listings/'+item.id,b.cookie,{...base,stock:''},409,'PATCH');
+
+
+ await call('orders',a.cookie,{...body,quantity:2},409);
+ assert.notEqual((await call('orders',a.cookie,{...body,request_key:crypto.randomUUID()},201)).id,retries[0].id);
+ await call('orders',a.cookie,{...body,request_key:crypto.randomUUID(),type:'tender',cat:1,deadline:'2099-02-31'},400);
+ const color=await add({title:'Color',colors:'Хар, Цагаан'});
+ const chosen=await choose(await call('orders',a.cookie,{...body,request_key:crypto.randomUUID(),listing_id:color.id,options:'Өнгө: Хар'},201));
+ await call('listings/'+color.id,b.cookie,{...base,title:'Color',colors:'Цагаан'},200,'PATCH');
+ assert.equal(await chosen(),409);
+ const hour=await add({kind:'Түрээс',unit:'цаг',title:'Hourly'});
+ const book=(time,status=201)=>call('orders',a.cookie,{...body,request_key:crypto.randomUUID(),listing_id:hour.id,rental_day:'2099-02-01',rental_time:time,quantity:2},status);
+ const timed=await book('09:00');
+ assert.equal(timed.order_details.rental_zone,'Asia/Ulaanbaatar');
+ assert.equal(timed.order_details.rental_end,'2099-02-01T03:00:00.000Z');
+ assert.equal(await (await choose(timed))(),201);
+ await book('10:59',409);
+ await book('11:00');
+ await book(undefined,400);
+ const rental=await add({kind:'Түрээс',unit:'/ хоног',title:'Өрөм'});
+ const bookings=await Promise.all(['2099-01-01','2099-01-02'].map(day=>request(rental,2,day)));
+ const actions=await Promise.all(bookings.map(choose));
+ assert.deepEqual((await Promise.all(actions.map(run=>run()))).sort(),[201,409]);
+ await request(rental,1,'2099-01-02',409);
+ await request(rental,1,'2099-01-04');
+ const two=await add({kind:'Түрээс',unit:'/ хоног',title:'Багаж',capacity:2});
+ for(const day of ['2099-02-01','2099-02-03','2099-02-01']){
+   const row=await request(two,day==='2099-02-01'?2:1,day);
+   assert.equal(await (await choose(row))(),201);
+ }
+ await call('listings/'+two.id,b.cookie,{...base,kind:'Түрээс',unit:'/ хоног',capacity:1},409,'PATCH');
+ await request(two,1,'2099-02-02',409);
+ assert.equal((await call('listings?ids='+item.id)).length,1);
+ const search=encodeURIComponent('цаг гэр');
+ assert.equal((await call('listings?search='+search+'&points=1'))[0].id,item.id);
+ for(let n=0;n<47;n++)await add({title:'Fixture '+n});
+ assert.equal((await call('listings')).length,48);
+ assert.equal((await call('listings?summary=1&search='+search)).total,1);
+ const {tx}=require('../src/db');
+ await tx(require('../src/marketSamples').seedMarket);
+ const demo=(await call('listings?limit=100')).find(i=>i.details.sampleKey);
+ assert.ok((await call('providers/'+demo.owner_id)).demo);
+ await call('orders',a.cookie,{type:'direct',provider_id:demo.owner_id,cat:0,title:'Test',loc:'UB',budget:100,description:'Demo'},400);
+ const status=await call('console/integrations',admin.cookie);
+ assert.ok(status.some(s=>s.name==='SMS'));
+ assert.ok(!JSON.stringify(status).includes(process.env.OTP_SECRET));
+ const current= require('../../lib/orderRules.cjs').today();
+ const dayRental=await add({kind:'Түрээс',unit:'хоног',title:'Daily QA'});
+ const dayOne=await request(dayRental,1,current);
+ assert.equal(await (await choose(dayOne))(),201);
+ const dailyUrl='orders/'+dayOne.id+'/cancel';
+ await call(dailyUrl,a.cookie,{action:'ask'},201);
+ await call(dailyUrl,b.cookie,{action:'confirm'},201);
+ const next=await request(dayRental,1,current);
+ assert.equal(await (await choose(next))(),201);
+ const nextUrl='orders/'+next.id+'/cancel';
+ await call(nextUrl,a.cookie,{action:'receive'},409);
+ await call(nextUrl,b.cookie,{action:'handover'},201);
+ await call(nextUrl,a.cookie,{action:'receive'},201);
+ await call(nextUrl,a.cookie,{action:'ask'},409);
+ const stranded=await request(item,1.5);
+ assert.equal(await (await choose(stranded))(),201);
+ const assisted='orders/'+stranded.id+'/cancel';
+ await call(assisted,a.cookie,{action:'ask'},201);
+ const decision={action:'assist',reason:'QA evidence supplied'};
+ await call(assisted,admin.cookie,decision,409);
+ const paused=await choose(retries[0]);
+ await call('console/users',admin.cookie,{id:b.id,value:true});
+ assert.equal(await paused(),409);
+ assert.ok((await call('console/projects',admin.cookie)).some(x=>x.id===stranded.id&&x.assist));
+ await call(assisted,admin.cookie,{action:'assist'},409);
+ await call(assisted,admin.cookie,decision,201);
+ await call(assisted,admin.cookie,decision,403);
+ assert.equal((await call('orders/'+stranded.id,a.cookie)).status,'cancelled');
+ assert.equal((await require('../src/db').pool.query('SELECT details FROM listings WHERE id=$1',[item.id])).rows[0].details.stock,5);
+ await call('console/users',admin.cookie,{id:b.id,value:false});
+ console.log('Inventory, rental concurrency, search and demo checks passed');
+};

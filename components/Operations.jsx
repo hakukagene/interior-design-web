@@ -37,7 +37,7 @@ function Calendar({p}){
  </div>
  })}</div></div></div>
 }
-function Schedule({p,edit,act,open}){
+function Schedule({p,edit,act,open,signed}){
  const [view,set]=useState('Гант');
  const start=Date.parse(p.terms.start);
  if(!p.milestones.length)return <p>Эхлээд «Нөхцөл» хэсэгт үе шатаа оруулна уу.</p>;
@@ -52,7 +52,7 @@ function Schedule({p,edit,act,open}){
  })}</div></div>:view==='Календарь'?<Calendar p={p}/>:<div className="op-board">
  {Object.entries(states).map(([key,title])=><section key={key}><b>{title}</b>
  {p.milestones.filter(m=>column(m)===key).map(m=><article key={m.id}><strong>{m.title}</strong><p>{m.assignee||'Хуваарилаагүй'}</p><p className={late(m)?'op-late':''}>{m.due}</p>
- {edit&&key==='pending'&&<button className="btn small" onClick={()=>act('begin',{id:m.id}).catch(()=>{})}>Эхлэх</button>}
+ {edit&&signed!==false&&key==='pending'&&<button className="btn small" onClick={()=>act('begin',{id:m.id}).catch(()=>{})}>Эхлэх</button>}
  <button className="link" onClick={()=>open('stages')}>Үе шат →</button></article>)}</section>)}
  </div>}
  <h3>Ажил хуваарилалт</h3><p>Хариуцагчийн нэрийг хоёр тал харна. Тусдаа нэвтрэх эрх үүсэхгүй.</p>
@@ -60,14 +60,15 @@ function Schedule({p,edit,act,open}){
  {edit&&m.status!=='approved'&&<AsyncForm label="Хуваарилах" onSave={v=>act('assign',{...v,id:m.id})}><Field label="Хариуцагч" name="assignee" defaultValue={m.assignee} max={100} required={false}/></AsyncForm>}</article>)}
  </>
 }
-function Photo({project,id}){
+export function Photo({project,id}){
  const [src,set]=useState(''),[error,fail]=useState('');
  return src?<img alt="Ажлын явц" src={src}/>:<><button className="link" onClick={async()=>{try{set((await api('/projects/'+project+'/photos/'+id)).src)}catch(e){fail(e.message)}}}>Зураг үзэх</button>{error}</>
 }
+const recordable=m=>m.started&&m.status!=='approved';
 function Journal({p,act,edit,id}){
  return <>
  <h3>Өдрийн тайлан</h3>
- {edit&&<AsyncForm key={p.journal?.length||0} label="Тайлан нэмэх" onSave={async v=>{
+ {edit&&p.milestones.some(recordable)&&<AsyncForm key={p.journal?.length||0} label="Тайлан нэмэх" onSave={async v=>{
  const file=v.photo;
  if(file.size>4194304)throw Error('Зураг 4 МБ-аас их байна.');
  const photo=file.size?await new Promise((resolve,reject)=>{
@@ -75,7 +76,7 @@ function Journal({p,act,edit,id}){
  }):null;
  await act('daily',{...v,photo});
  }}>
- <Field label="Үе шат" name="id" options={p.milestones.map(m=>[m.id,m.title])}/>
+ <Field label="Үе шат" name="id" options={p.milestones.filter(recordable).map(m=>[m.id,m.title])}/>
  <Field label="Өдөр" type="date" name="day" defaultValue={today()} min={p.terms.start} max={today()}/>
  <Field label="Гүйцэтгэсэн ажил" type="textarea" name="note" max={3000}/>
  <label>Явцын зураг · JPG, PNG, 4 МБ хүртэл<input type="file" name="photo" accept=".jpg,.jpeg,.png"/></label>
@@ -94,8 +95,8 @@ function Costs({p,price,edit,act}){
  <div className="op-track"><div style={{width:Math.min(100,actual/Math.max(1,price)*100)+'%',background:actual>price?'#bf562c':'#2464ab'}}/></div>
  <p>{Object.entries(kinds).map(([k,label])=>label+' · '+money(total(k))).join(' / ')}</p>
  <p>Төлбөрийн бүртгэлээс тусдаа. Зардлын задаргааг захиалагч мөн харна.</p>
- {edit&&<AsyncForm key={lines.length} label="Зардал бүртгэх" onSave={v=>act('expense',v)}><div className="form-grid">
- <Field name="id" label="Үе шат" options={p.milestones.map(m=>[m.id,m.title])}/>
+ {edit&&p.milestones.some(recordable)&&<AsyncForm key={lines.length} label="Зардал бүртгэх" onSave={v=>act('expense',v)}><div className="form-grid">
+ <Field name="id" label="Үе шат" options={p.milestones.filter(recordable).map(m=>[m.id,m.title])}/>
  <Field name="kind" label="Төрөл" options={Object.entries(kinds)}/>
  <Field name="title" label="Нэр"/><Field name="unit" label="Нэгж" max={25}/>
  <label>Тоо хэмжээ<input required type="number" name="quantity" min=".01" step=".01" max="1000000"/></label>
@@ -107,8 +108,8 @@ function Costs({p,price,edit,act}){
 function Disputes({p,act,role}){
  return <>
  <h3>Маргаан ба тохиролцоо</h3><p>Нэг тал шийдэл санал болгож, нөгөө тал зөвшөөрвөл маргаан хаагдана. Нээлттэй маргаантай үед эцсийн хүлээн авалтыг батлах боломжгүй.</p>
- <AsyncForm key={p.disputes?.length||0} label="Маргаан нээх" onSave={v=>act('dispute',v)}><Field name="note" label="Асуудал" type="textarea" max={2000}/></AsyncForm>
- {p.disputes?.map(d=><article key={d.id}><b>{who(d.by)} · {d.closed?'Шийдвэрлэсэн':'Нээлттэй'}</b><p>{d.note}</p>
+ <AsyncForm key={p.disputes?.length||0} label="Маргаан нээх" onSave={v=>act('dispute',v)}><Field name="kind" label="Маргааны төрөл" options={[[ "work","Ажлын гүйцэтгэл" ],["payment","Төлбөр"]]}/><Field name="note" label="Асуудал" type="textarea" max={2000}/></AsyncForm>
+ {p.disputes?.map(d=><article key={d.id}><b>{who(d.by)} · {d.closed?'Шийдвэрлэсэн':'Нээлттэй'}</b><p>{d.payment?'Төлбөр · ':''}{d.note}</p>
  {d.proposals.map(v=><p key={v.at}>{who(v.by)} · {v.note}</p>)}
  {!d.closed&&<>
  {d.proposals.length>0&&d.proposals[0].by!==role&&<button className="btn" onClick={()=>{if(confirm('Хамгийн сүүлийн саналыг зөвшөөрч хаах уу?'))act('settle',{id:d.id}).catch(()=>{})}}>Сүүлийн саналыг зөвшөөрөх</button>}

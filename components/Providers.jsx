@@ -19,12 +19,12 @@ export function Provider({provider:p,user}){
  const [tab,setTab]=useState(p.sponsor?'portfolio':'about');
  const tabs=[['about','Танилцуулга'],['portfolio','Хийсэн ажлууд'],['services','Үйлчилгээ, хийх ажил'],['contact','Холбоо барих']];
  const categoriesUsed=[...new Set(p.listings.map(l=>l.cat))];
- const canEdit=user?.id===p.id,canRequest=!user||user.role==='customer';
+ const canEdit=user?.id===p.id,canRequest=!p.demo&&(!user||user.role==='customer');
  return <section className="provider-detail">
   <Link className="link provider-back" href="/providers">← Бүх гүйцэтгэгчид</Link>
   {p.studio?.cover&&<img className="studio-cover" src={p.studio.cover} referrerPolicy="no-referrer" alt="" onError={e=>e.target.hidden=true}/>}
-  <Metrics p={p}/><Favorite item={p.id} kind="company"/>{p.leads&&user?.role==="customer"&&<Lead id={p.id}/>}
-  <div className="provider-profile-hero"><div className="provider-profile-identity"><ProviderMark provider={p}/><div><span className="provider-role">{roleLabel(p)}</span><h1>{p.name}</h1><Availability provider={p}/>{p.sponsor&&<span className="tag">{p.promoted_title||'Онцлох портфолио'} · Сурталчилгаа</span>}{p.verified&&<p className="provider-verified">✓ Баталгаажсан бүртгэл</p>}</div></div><div className="provider-profile-actions">{canEdit?<ButtonLink href="/profile">Профайл засах</ButtonLink>:canRequest?<ButtonLink href={'/orders/new?provider='+p.id}>Ажлын хүсэлт илгээх →</ButtonLink>:null}<button type="button" className="btn secondary" onClick={()=>setTab('contact')}>Холбоо барих</button></div></div>
+  <Metrics p={p}/>{user&&<Favorite item={p.id} kind="company"/>}{!p.demo&&p.leads&&user?.role==="customer"&&<Lead id={p.id}/>}
+  <div className="provider-profile-hero"><div className="provider-profile-identity"><ProviderMark provider={p}/><div><span className="provider-role">{roleLabel(p)}</span><h1>{p.name}</h1>{p.demo&&<span className="tag">Жишээ гүйцэтгэгч</span>}<Availability provider={p}/>{p.sponsor&&<span className="tag">{p.promoted_title||'Онцлох портфолио'} · Сурталчилгаа</span>}{p.verified&&<p className="provider-verified">✓ Баталгаажсан бүртгэл</p>}</div></div><div className="provider-profile-actions">{canEdit?<ButtonLink href="/profile">Профайл засах</ButtonLink>:canRequest?<ButtonLink href={'/orders/new?provider='+p.id}>Ажлын хүсэлт илгээх →</ButtonLink>:null}<button type="button" className="btn secondary" onClick={()=>setTab('contact')}>Холбоо барих</button></div></div>
   <div className="provider-profile-stats"><div><b>{p.experience_years==null?'—':p.experience_years+' жил'}</b><span>Туршлага</span></div><div><b>{p.portfolio.length}</b><span>Нийтэлсэн портфолио</span></div><div><b>{p.listings.length}</b><span>Идэвхтэй санал</span></div><div><b>{p.location||'—'}</b><span>Байршил</span></div></div>
   <nav className="provider-tabs" aria-label="Гүйцэтгэгчийн мэдээлэл">{tabs.map(([id,label])=><button key={id} className={'navbtn '+(tab===id?'active':'')} aria-pressed={tab===id} onClick={()=>setTab(id)}>{label}</button>)}</nav>
   <div className="provider-tab-content">

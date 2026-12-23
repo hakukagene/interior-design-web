@@ -20,8 +20,12 @@ const titles = {
   analytics: 'Хуудасны хандалт',
   audit: 'Өөрчлөлтийн түүх',
   settings: 'Үнэ ба тохиргоо',
+  integrations:'Үйлчилгээний холболт',
 };
 const fields = {
+  order_state:'Захиалга',reserved_qty:'Захиалсан нөөц',resolution:'Цуцлах үндэслэл',
+  void_reference:'Хаасан лавлагаа',external_id:'Гадаад дугаар',payment_id:'Гүйлгээ',review_requested_at:'Шалгуулах хүсэлт',reconciliation_ref:'Баталгааны дугаар',
+  detail:'Дутуу эсвэл буруу тохиргоо',
   name: 'Нэр',
   email: 'Имэйл',
   role: 'Эрх',
@@ -74,6 +78,7 @@ export default function Console({ view = 'dashboard' }) {
     <section className="hub">
       <p className="market-kicker">INTERIOR CONNECTION / АДМИН</p>
       <Heading title={titles[view]} />
+      {view==='integrations'&&<p className="work-guide-note">Серверийн тохиргоог шалгасан. Гүйлгээ, буцаалт болон код хүргэлтийг үйлчилгээ бүрийн туршилтын орчинд тусад нь баталгаажуулна.</p>}
       <label className="compact-admin">
         Модуль
         <select value={view} onChange={(e) => location.assign('/admin/' + e.target.value)}>
@@ -136,6 +141,11 @@ export default function Console({ view = 'dashboard' }) {
                     {toggle[r[toggle[0]] ? 1 : 2]}
                   </Action>
                 )}
+                {view==='projects'&&r.assist&&<AsyncForm label="Цуцлалтыг шийдвэрлэх" onSave={async v=>{
+                  if(!confirm('Хүлээлгэн өгөөгүй, ажлыг эхлээгүй, төлбөрийг шийдвэрлэснийг шалгасан уу?'))throw Error('Шийдвэр хадгалаагүй.');
+                  await post('/orders/'+r.id+'/cancel',{action:'assist',reason:v.reason});
+                  await reload();
+                }}><p>Нөгөө талын эрх хаалттай · {r.id}</p><Field name="reason" label="Шалгасан баримт, шийдвэрийн үндэслэл" type="textarea"/></AsyncForm>}
                 {view === 'categories' && (
                   <AsyncForm onSave={(v) => save(r.id, v.value)}>
                     <Field name="value" label="Нэр өөрчлөх" defaultValue={r.name} />
@@ -146,7 +156,21 @@ export default function Console({ view = 'dashboard' }) {
                     <Field name="value" label="Шийдвэр" type="textarea" />
                   </AsyncForm>
                 )}
-                {view === 'payments' && r.status === 'refund_requested' && (
+                {view==='payments'&&r.status==='cancelled'&&r.reconciled_at&&<Action run={async()=>{
+                  const x=await post('/billing/'+r.id,{action:'recheck'});
+                  await reload();
+                  if(x.waiting)alert('Хожуу төлбөр баталгаажаагүй байна.');
+                }}>Хожуу төлбөр шалгах</Action>}
+                {view==='payments'&&((r.status==='refund_requested'&&(r.gateway!=='qpay'||r.has_receipt))||(r.status==='pending'&&r.review_requested_at))&&
+                  <AsyncForm label="Тулгалт бүртгэх" onSave={async v=>{
+                    if(!confirm(r.status==='pending'?'Банк нэхэмжлэхийг төлөгдөөгүй, дахин төлөх боломжгүйгээр хаасныг баталсан уу?':'Мөнгө буцаж, холбогдох баримт цуцлагдсаныг шалгасан уу?'))throw Error('Бүртгээгүй.');
+                    await post('/billing/'+r.id,{action:r.status==='pending'?'resolve':'manualRefund',reference:v.reference,verified:true});
+                    await reload();
+                  }}>
+                  <p>Банканд хийсэн {r.status==='pending'?'цуцлалт':'буцаалт'}ыг шалгаад бүртгэнэ.</p>
+                  <Field name="reference" label="Банкны баталгааны дугаар"/>
+                  </AsyncForm>}
+                {view === 'payments' && r.status === 'refund_requested' && r.gateway==='qpay'&&!r.has_receipt&& (
                   <Action
                     run={async () => {
                       if (confirm('Буцаан олголтыг батлах уу?')) {

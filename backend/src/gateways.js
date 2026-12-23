@@ -67,7 +67,12 @@ async function checkout(i) {
   if (!r.invoice || r.transactionId !== id) throw Error('Golomt invoice');
   return { id: r.invoice, url: client.getPaymentUrl(r.invoice, 'MN', 'socialpay') };
 }
-async function check(i) {
+// Only explicit invoice-level terminal states can release a reservation.
+const VOIDED=Symbol('voided');
+function terminal(status){
+  return typeof status==='string'&&['CANCELLED','CANCELED','EXPIRED','VOIDED'].includes(status.toUpperCase());
+}
+async function check(i, closing=false) {
   if (i.gateway === 'qpay') {
     const r = await call('payment/check', {
       object_type: 'INVOICE',
@@ -80,7 +85,9 @@ async function check(i) {
       Number(paid[0].payment_amount) === i.amount &&
       paid[0].payment_currency === 'MNT'
     )
-      return paid[0].payment_id;
+      {if(paid[0].payment_id)return paid[0].payment_id;throw Error('Missing payment ID')}
+    if(closing&&paid?.length===0&&r.rows.length===0&&Number(r.count??0)===0&&
+      Number(r.paid_amount??0)===0&&r.invoice_id===i.external_id&&terminal(r.invoice_status))return VOIDED;
   } else {
     const r = await bank().inquiry(ref(i));
     if (
@@ -90,6 +97,7 @@ async function check(i) {
       (!r.errorCode || r.errorCode === '000')
     )
       return r.transactionId;
+    if(closing&&r.transactionId===ref(i)&&terminal(r.status)&&(!r.errorCode||r.errorCode==='000'))return VOIDED;
   }
 }
 async function refund(i) {
@@ -110,4 +118,4 @@ async function receipt(i, phone) {
   if (!r.id) throw Error('Receipt unavailable');
   return { id: r.id, number: r.receipt_id || r.ebarimt_id || r.id };
 }
-module.exports = { options, checkout, check, refund, receipt };
+module.exports = { VOIDED, options, checkout, check, refund, receipt };

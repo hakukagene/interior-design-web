@@ -5,7 +5,7 @@ import {api,categories,money} from '../lib/api';
 import {Heading} from './UI';
 
 const modes={providers:'Гүйцэтгэгчид',listings:'Бараа, үйлчилгээ, түрээс'};
-const storageKey='ic.public.comparisons.v1';
+
 const title=x=>x.title||x.name;
 const unit=x=>(x.unit||'').toLowerCase().replace(/^\s*\/\s*/,'').trim().replace(/^[mм][²2]$/,'м²');
 const duration=x=>{
@@ -72,22 +72,23 @@ export function QuoteComparison({quotes}){
  return <Matrix mode="quotes" items={[...quotes].sort((a,b)=>a.price-b.price)}/>;
 }
 
-function getSaved(){
+function getSaved(storageKey){
  const data=JSON.parse(localStorage.getItem(storageKey)||'[]');
  return Array.isArray(data)?data.filter(x=>x&&['providers','listings'].includes(x.mode)&&Array.isArray(x.ids)&&x.ids.length<=4&&x.ids.every(id=>typeof id==='string')&&typeof x.label==='string'):[];
 }
 function pathFor(mode,ids){return '/compare?'+new URLSearchParams({mode,ids:ids.join(',')})}
-export default function Compare({items=[],initialMode,initialIds,ready,failed}){
+export default function Compare({items=[],initialMode,initialIds,ready,failed,account}){
+ const storageKey='ic.comparisons.v2.'+(account||'guest');
  const mode=initialMode;
  const [directory,setDirectory]=useState(null),[ids,setIds]=useState([...new Set(initialIds)]);
  const [query,search]=useState(''),[error,fail]=useState(''),[saved,store]=useState([]),[message,tell]=useState(''),[link,showLink]=useState('');
  useEffect(()=>{
-  try{store(getSaved())}catch{tell('Хадгалсан жагсаалтыг уншиж чадсангүй.')}
+  try{store(getSaved(storageKey))}catch{tell('Хадгалсан жагсаалтыг уншиж чадсангүй.')}
   if(mode!=='providers')return;
   const c=new AbortController();
   api('/providers',{signal:c.signal}).then(setDirectory).catch(e=>{if(!c.signal.aborted)fail(e.message)});
   return ()=>c.abort();
- },[mode]);
+ },[mode,storageKey]);
  const source=mode==='providers'?directory||[]:items;
  const loading=mode==='providers'?!directory:!ready;
  const byId=new Map(source.map(x=>[x.id,x]));
